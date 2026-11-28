@@ -9,10 +9,9 @@ import {
 import { listConfirmedListeningEventsWithTrack } from "@/lib/listening-events";
 import type { ListeningEventWithTrack } from "@/lib/listening-events";
 import { listLocationSamplesBySession } from "@/lib/location-samples";
-import type { LocationSample } from "@/lib/location-samples";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
-import { joinScrobblesWithLocations } from "@/lib/timeline-join";
-import type { TimelineLocationSample, TimelineScrobble } from "@/lib/timeline-join";
+import { joinScrobblesWithLocations, toTimelineLocationSample } from "@/lib/timeline-join";
+import type { TimelineScrobble } from "@/lib/timeline-join";
 
 function toTimelineScrobble(event: ListeningEventWithTrack): TimelineScrobble {
   return {
@@ -24,18 +23,6 @@ function toTimelineScrobble(event: ListeningEventWithTrack): TimelineScrobble {
     playedAtUnixMs: Date.parse(event.startedAt),
     durationMs: null,
     source: "lastfm",
-  };
-}
-
-function toTimelineLocationSample(sample: LocationSample): TimelineLocationSample {
-  return {
-    id: sample.id,
-    recordedAt: sample.recordedAt,
-    recordedAtUnixMs: Date.parse(sample.recordedAt),
-    latitude: sample.latitude,
-    longitude: sample.longitude,
-    accuracyM: sample.accuracyM,
-    source: "geolocation",
   };
 }
 
