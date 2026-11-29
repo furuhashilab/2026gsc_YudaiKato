@@ -12,6 +12,8 @@ export {
   normalizeExternalKeyPart,
 } from "./lastfm-external-event-key.ts";
 export { validateTimelineInputs } from "./validation.ts";
+export { toTimelineLocationSample } from "./to-timeline-location-sample.ts";
+export type { LocationSampleForTimeline } from "./to-timeline-location-sample.ts";
 export type {
   TimelineEndMethod,
   TimelineFixtureCase,
