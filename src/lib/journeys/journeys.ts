@@ -1,7 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { CURRENT_RESEARCH_CONSENT_VERSION } from "@/lib/research-consents";
+
 import { DEFAULT_JOURNEY_ALGORITHM_VERSION } from "./types.ts";
-import type { CreateJourneyInput, Journey } from "./types.ts";
+import type { AnalysisEligibleJourney, CreateJourneyInput, Journey } from "./types.ts";
 
 type JourneyRow = {
   id: string;
@@ -94,4 +96,37 @@ export async function listJourneys(
     .order("started_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map(mapRow);
+}
+
+type AnalysisEligibleJourneyRow = JourneyRow & {
+  consent_version: string;
+  consented_at: string;
+};
+
+function mapAnalysisEligibleRow(row: AnalysisEligibleJourneyRow): AnalysisEligibleJourney {
+  return {
+    ...mapRow(row),
+    consentVersion: row.consent_version,
+    consentedAt: row.consented_at,
+  };
+}
+
+/**
+ * 分析対象Journey（記録開始時点でversionへの有効な同意があったもの）を全ユーザー分返す。
+ * public.analysis_eligible_journeys（DB View）はservice_roleにのみSELECTを許可しているため、
+ * 呼び出しは必ずcreateSupabaseServiceRoleClient()で作成したクライアントで行うこと
+ * （anon/authenticatedクライアントでは権限エラーになる）。
+ * 撤回済みユーザーの過去Journeyも対象に含まれる（撤回は新規記録の開始のみを妨げる）。
+ */
+export async function listAnalysisEligibleJourneys(
+  client: SupabaseClient,
+  version: string = CURRENT_RESEARCH_CONSENT_VERSION,
+): Promise<AnalysisEligibleJourney[]> {
+  const { data, error } = await client
+    .from("analysis_eligible_journeys")
+    .select()
+    .eq("consent_version", version)
+    .order("started_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map(mapAnalysisEligibleRow);
 }

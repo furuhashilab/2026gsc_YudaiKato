@@ -2,7 +2,7 @@ import type { User } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 
 import { getMusicAccount } from "@/lib/music-accounts";
-import { getResearchConsent } from "@/lib/research-consents";
+import { getResearchConsentStatus } from "@/lib/research-consents";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
 
 /** Server Componentの先頭で呼び、未ログインなら/authへリダイレクトする。 */
@@ -17,8 +17,8 @@ export async function requireConsentedUser(): Promise<User> {
   const user = await requireAuthenticatedUser();
 
   const db = createSupabaseServiceRoleClient();
-  const consent = await getResearchConsent(db, user.id);
-  if (!consent?.consented) redirect("/consent");
+  const consentStatus = await getResearchConsentStatus(db, user.id);
+  if (!consentStatus.consented) redirect("/consent");
 
   return user;
 }
@@ -34,11 +34,11 @@ export async function requireJourneyReadyUser(): Promise<User> {
   const user = await requireAuthenticatedUser();
 
   const db = createSupabaseServiceRoleClient();
-  const [consent, musicAccount] = await Promise.all([
-    getResearchConsent(db, user.id),
+  const [consentStatus, musicAccount] = await Promise.all([
+    getResearchConsentStatus(db, user.id),
     getMusicAccount(db, user.id),
   ]);
-  if (!consent?.consented) redirect("/consent");
+  if (!consentStatus.consented) redirect("/consent");
   if (!musicAccount) redirect("/settings/music");
 
   return user;

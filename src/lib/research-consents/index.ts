@@ -1,3 +1,18 @@
-export { getResearchConsent, recordResearchConsent } from "./research-consents.ts";
-export type { ResearchConsent } from "./types.ts";
-export { CURRENT_RESEARCH_CONSENT_VERSION } from "./types.ts";
+export {
+  getLatestConsentEvent,
+  getResearchConsentStatus,
+  recordResearchConsent,
+  withdrawResearchConsent,
+} from "./research-consents.ts";
+export type {
+  ConsentEvent,
+  ConsentEventType,
+  ConsentVersion,
+  ResearchConsentStatus,
+} from "./types.ts";
+export {
+  ALLOWED_CONSENT_VERSIONS,
+  assertAllowedConsentVersion,
+  CURRENT_RESEARCH_CONSENT_VERSION,
+  isAllowedConsentVersion,
+} from "./types.ts";

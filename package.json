@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/timeline-join/join-timeline.test.mts src/lib/timeline-join/to-timeline-location-sample.test.mts src/lib/lastfm/lastfm-client.test.mts",
+    "test": "node --experimental-strip-types --test src/lib/timeline-join/join-timeline.test.mts src/lib/timeline-join/to-timeline-location-sample.test.mts src/lib/lastfm/lastfm-client.test.mts src/lib/research-consents/research-consents.test.mts",
     "postinstall": "node -e \"const fs=require('node:fs');fs.mkdirSync('public',{recursive:true});fs.copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\""
   },
   "dependencies": {

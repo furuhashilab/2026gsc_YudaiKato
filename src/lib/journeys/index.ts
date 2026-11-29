@@ -2,9 +2,11 @@ export {
   createJourney,
   getJourney,
   getJourneyBySessionId,
+  listAnalysisEligibleJourneys,
   listJourneys,
 } from "./journeys.ts";
 export type {
+  AnalysisEligibleJourney,
   CreateJourneyInput,
   Journey,
   JourneyStatus,
