@@ -9,6 +9,7 @@ type RecordingSessionRow = {
   ended_at: string | null;
   status: RecordingSession["status"];
   device_info: Record<string, unknown> | null;
+  consent_event_id: string | null;
   created_at: string;
 };
 
@@ -20,6 +21,7 @@ function mapRow(row: RecordingSessionRow): RecordingSession {
     endedAt: row.ended_at,
     status: row.status,
     deviceInfo: row.device_info,
+    consentEventId: row.consent_event_id,
     createdAt: row.created_at,
   };
 }
@@ -30,7 +32,11 @@ export async function createRecordingSession(
 ): Promise<RecordingSession> {
   const { data, error } = await client
     .from("recording_sessions")
-    .insert({ user_id: input.userId, device_info: input.deviceInfo ?? null })
+    .insert({
+      user_id: input.userId,
+      device_info: input.deviceInfo ?? null,
+      consent_event_id: input.consentEventId,
+    })
     .select()
     .single();
   if (error) throw error;

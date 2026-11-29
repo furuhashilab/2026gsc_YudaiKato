@@ -24,3 +24,12 @@ export type CreateJourneyInput = {
   algorithmVersion?: string;
   title?: string | null;
 };
+
+/**
+ * public.analysis_eligible_journeys（DB View）の1行。
+ * 記録開始時点で有効だったconsent_eventsのバージョンと、そのイベントの時刻を併せ持つ。
+ */
+export type AnalysisEligibleJourney = Journey & {
+  consentVersion: string;
+  consentedAt: string;
+};
