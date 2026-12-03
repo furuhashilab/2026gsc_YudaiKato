@@ -11,9 +11,7 @@ export default function Home() {
         <Link href="/settings/music">音楽サービス連携（ListenBrainz）</Link>
       </nav>
       <nav className="dev-links" aria-label="技術検証ページ">
-        <Link href="/dev/lastfm-test">Last.fm取得検証</Link>
         <Link href="/dev/location-test">位置情報取得検証</Link>
-        <Link href="/dev/timeline-join-test">Scrobble・位置ログ結合検証</Link>
         <Link href="/dev/journey-recorder">Journey記録</Link>
         <Link href="/auth">Supabase認証</Link>
       </nav>
