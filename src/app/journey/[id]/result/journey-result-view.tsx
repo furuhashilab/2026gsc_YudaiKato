@@ -2,16 +2,58 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { GPS_LONG_GAP_MS, GPS_MIN_SAMPLES_PER_MINUTE } from "@/lib/gps-coverage";
+import type { GpsCoverage } from "@/lib/gps-coverage";
+
+import { JourneyAnnotationsPanel } from "./journey-annotations.tsx";
+
 type JourneyStatus = {
   journey: { id: string; startedAt: string; endedAt: string | null };
   recordingSession: { id: string; status: "recording" | "completed" | "cancelled"; endedAt: string | null };
   locationSampleCount: number;
+  gpsCoverage: GpsCoverage;
   listeningEventCount: number;
   joinResultCount: number;
   hasJoinRun: boolean;
 };
 
 type ViewState = "loading" | "running" | "done" | "error";
+
+function formatDuration(milliseconds: number) {
+  const totalMinutes = Math.floor(milliseconds / 60_000);
+  const seconds = Math.floor((milliseconds % 60_000) / 1_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours}時間${minutes}分` : `${minutes}分${seconds}秒`;
+}
+
+/** 記録終了後のGPS取得状況の通知。しきい値はsrc/lib/gps-coverageの仮設定。 */
+function GpsCoverageNotice({ coverage }: { coverage: GpsCoverage }) {
+  if (coverage.issues.length === 0) return null;
+  const messages: string[] = [];
+  if (coverage.issues.includes("no_samples")) {
+    messages.push("位置情報が1件も記録されていません。地図や曲ごとの場所は表示できません。");
+  }
+  if (coverage.issues.includes("low_rate") && coverage.samplesPerMinute !== null) {
+    messages.push(
+      `位置情報の記録が極端に少なくなっています（1分あたり${coverage.samplesPerMinute.toFixed(1)}件、目安は${GPS_MIN_SAMPLES_PER_MINUTE}件以上）。`,
+    );
+  }
+  if (coverage.issues.includes("long_gap")) {
+    messages.push(
+      `位置情報が最大${formatDuration(coverage.maxGapMs)}途切れていました（${Math.round(GPS_LONG_GAP_MS / 60_000)}分以上の欠測）。`,
+    );
+  }
+  return (
+    <div className="error" role="alert">
+      <strong>GPSの記録が不足しています</strong>
+      <ul>
+        {messages.map((message) => <li key={message}>{message}</li>)}
+      </ul>
+      次回は、記録中に画面を点けたままこのページを開いておき、端末の位置情報がオンになっているか確認してください。
+    </div>
+  );
+}
 
 async function requestJson<T>(url: string, options?: { method?: string }): Promise<T> {
   const response = await fetch(url, { method: options?.method ?? "GET", cache: "no-store" });
@@ -118,8 +160,18 @@ export function JourneyResultView({ journeyId }: Props) {
 
   return (
     <>
+      {status && <GpsCoverageNotice coverage={status.gpsCoverage} />}
+
       <section className="status-grid" aria-label="記録結果">
-        <div><strong>GPS保存件数</strong><span>{status?.locationSampleCount ?? 0}件</span></div>
+        <div><strong>記録時間</strong><span>{formatDuration(status?.gpsCoverage.durationMs ?? 0)}</span></div>
+        <div>
+          <strong>GPS保存件数</strong>
+          <span>
+            {status?.locationSampleCount ?? 0}件
+            {status?.gpsCoverage.samplesPerMinute != null &&
+              `（1分あたり${status.gpsCoverage.samplesPerMinute.toFixed(1)}件）`}
+          </span>
+        </div>
         <div><strong>Scrobble取得件数</strong><span>{status?.listeningEventCount ?? 0}件</span></div>
         <div><strong>結合件数</strong><span>{status?.joinResultCount ?? 0}件</span></div>
       </section>
@@ -128,6 +180,8 @@ export function JourneyResultView({ journeyId }: Props) {
         <a href={`/journey/${journeyId}/map`}>地図で見る</a>
         <a href="/journey/record">もう一度記録する</a>
       </div>
+
+      <JourneyAnnotationsPanel journeyId={journeyId} />
     </>
   );
 }

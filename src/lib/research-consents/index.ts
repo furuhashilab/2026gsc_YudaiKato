@@ -1,4 +1,5 @@
 export {
+  getConsentEventById,
   getLatestConsentEvent,
   getResearchConsentStatus,
   recordResearchConsent,
@@ -14,5 +15,7 @@ export {
   ALLOWED_CONSENT_VERSIONS,
   assertAllowedConsentVersion,
   CURRENT_RESEARCH_CONSENT_VERSION,
+  EXTENDED_COLLECTION_CONSENT_VERSION,
   isAllowedConsentVersion,
+  isExtendedDataCollectionEnabled,
 } from "./types.ts";

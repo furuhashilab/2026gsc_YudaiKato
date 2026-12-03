@@ -32,6 +32,20 @@ function resolveCurrentConsentVersion(): ConsentVersion {
 
 export const CURRENT_RESEARCH_CONSENT_VERSION: ConsentVersion = resolveCurrentConsentVersion();
 
+/** 気分・移動手段（P1）・天気（P2）の収集を説明している最初の同意バージョン。 */
+export const EXTENDED_COLLECTION_CONSENT_VERSION: ConsentVersion = "v2";
+
+/**
+ * 気分・移動手段などの追加データ収集を有効にするか。P1/P2はv2同意の有効化
+ * （RESEARCH_CONSENT_VERSION=v2）と同時にリリースするため、それまではUIもAPIも閉じておく。
+ * セッション単位の判定（そのセッションがv2同意で記録されたか）は別途行う。
+ */
+export function isExtendedDataCollectionEnabled(
+  currentVersion: ConsentVersion = CURRENT_RESEARCH_CONSENT_VERSION,
+): boolean {
+  return currentVersion === EXTENDED_COLLECTION_CONSENT_VERSION;
+}
+
 export type ConsentEventType = "granted" | "withdrawn";
 
 /** consent_events の1行。追記専用履歴なので更新・削除は行わない。 */

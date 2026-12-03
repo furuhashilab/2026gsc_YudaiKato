@@ -752,6 +752,7 @@ Journeyの高度な共有機能、移動手段の自動判定、いいね・コ�
 | `/dev/journey-recorder` | 記録開始・終了のワンタップ操作で、GPS保存・Scrobble取得・Journey作成・結合処理までを一気通貫で実行するフィールド検証用UI |
 | `/dev/journey-map/[id]` | MapLibre GL JS（OpenFreeMapベクタータイル）によるGPSトラック・曲区間の地図表示。曲区間はクリック・ホバーでPopup表示、一覧テーブルも併設 |
 | `/auth` | Supabase Authによるサインアップ・サインイン |
+| `/journey/[id]/transport` | 移動手段の事後修正。曲一覧（再生開始時刻つき）と移動手段で色分けした軌跡を並べ、乗り換えた曲から区間の境界を決める（v2同意で記録したJourneyのみ） |
 
 各検証ページの詳しい手順は`docs/`配下に記載している。
 
@@ -760,6 +761,8 @@ Journeyの高度な共有機能、移動手段の自動判定、いいね・コ�
 | [docs/lastfm-validation.md](docs/lastfm-validation.md) | Last.fm視聴履歴検証の準備・手順 |
 | [docs/location-validation.md](docs/location-validation.md) | スマートフォン位置情報・バックグラウンド挙動の検証手順 |
 | [docs/timeline-join-validation.md](docs/timeline-join-validation.md) | Scrobble・位置ログ結合ロジックの検証手順と結合ルール |
+| [docs/Music_Walk_Map_Claude_Implementation_Brief_2026-11-28.md](docs/Music_Walk_Map_Claude_Implementation_Brief_2026-11-28.md) | 卒論中間発表後の改善・実装仕様書（P0〜P4） |
+| [docs/user-data-deletion-runbook.md](docs/user-data-deletion-runbook.md) | 同意撤回・データ削除の手順書 |
 
 ---
 
@@ -779,9 +782,12 @@ LASTFM_API_KEY=
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
+
+# 気分・移動手段（P1）・天気（P2）を有効にする同意バージョン。未設定時はv1
+RESEARCH_CONSENT_VERSION=
 ```
 
-Supabaseのテーブル・RLSは `supabase/migrations/20260926000000_initial_schema.sql` をSupabaseプロジェクトへ適用することで作成できる。
+Supabaseのテーブル・RLSは `supabase/migrations/` 配下のSQLをファイル名順にSupabaseのSQL Editorで適用することで作成できる（migration履歴テーブルは使っていない）。適用後の検証SQLは `supabase/tests/` にある。
 
 利用可能なコマンド：
 

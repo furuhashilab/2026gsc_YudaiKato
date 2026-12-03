@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { parseClientTimestamp } from "@/lib/client-time";
 import {
   createRecordingSession,
   listRecordingSessions,
@@ -37,6 +38,11 @@ export async function POST(request: Request) {
     body && typeof body === "object" && "deviceInfo" in body
       ? (body as { deviceInfo?: Record<string, unknown> | null }).deviceInfo ?? null
       : null;
+  // 開始タップ時の端末時刻。壊れた値・極端にずれた値は保存せずnullにする（記録開始自体は止めない）。
+  const clientStartedAt =
+    body && typeof body === "object"
+      ? parseClientTimestamp((body as { clientStartedAt?: unknown }).clientStartedAt, Date.now())
+      : null;
 
   const db = createSupabaseServiceRoleClient();
   try {
@@ -55,6 +61,7 @@ export async function POST(request: Request) {
       userId: user.id,
       deviceInfo,
       consentEventId: consentStatus.latestEvent.id,
+      clientStartedAt,
     });
     return NextResponse.json({ recordingSession }, { status: 201 });
   } catch (cause) {

@@ -41,6 +41,20 @@ export async function getLatestConsentEvent(
   return data ? mapRow(data) : null;
 }
 
+/** IDで同意イベントを取得する（セッションのconsent_event_idスナップショットの解決用）。 */
+export async function getConsentEventById(
+  client: SupabaseClient,
+  id: string,
+): Promise<ConsentEvent | null> {
+  const { data, error } = await client
+    .from("consent_events")
+    .select()
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? mapRow(data) : null;
+}
+
 async function insertConsentEvent(
   client: SupabaseClient,
   userId: string,
