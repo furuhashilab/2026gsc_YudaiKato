@@ -129,3 +129,42 @@ th { background: #eef1f5; }
   .join-summary { grid-template-columns: 1fr; }
   .result-grid > div:nth-child(odd) { border-right: 0; }
 }
+
+/* P1: 移動手段・気分 */
+.recording-sample-count { margin-left: auto; font-size: 14px; color: #526071; }
+.annotation-panel { margin-top: 28px; display: grid; gap: 16px; }
+.annotation-panel h2 { margin: 0; }
+.choice-group { display: grid; gap: 8px; margin: 0; padding: 14px; border: 1px solid #dde1e7; border-radius: 8px; background: white; }
+.choice-group legend { padding: 0 4px; font-weight: 700; }
+.optional-tag { margin-left: 8px; padding: 1px 6px; color: #526071; font-size: 12px; font-weight: 600; background: #eef1f5; border-radius: 4px; }
+.choice-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.choice-buttons button { min-width: 76px; min-height: 44px; color: #172033; background: white; border-color: #b8c0cc; }
+.choice-buttons button.is-selected { color: white; background: #172033; border-color: #172033; }
+.choice-buttons .choice-clear { min-width: 0; color: #526071; background: transparent; border-color: transparent; text-decoration: underline; }
+.choice-hint, .choice-status { margin: 0; color: #526071; font-size: 14px; }
+.choice-note { font-weight: 600; }
+.choice-note input { width: 100%; box-sizing: border-box; }
+.choice-note-count { color: #526071; font-size: 12px; font-weight: 400; }
+.choice-note-count.is-over { color: #9f1515; font-weight: 700; }
+.secondary-button { color: #172033; background: white; border-color: #b8c0cc; }
+.source-tag { margin-left: 6px; padding: 1px 6px; color: #174f7e; font-size: 12px; background: #eef7ff; border-radius: 4px; }
+.transport-summary { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.song-mood-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+.song-mood-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.song-time { font-variant-numeric: tabular-nums; color: #526071; }
+.journey-transport section { margin-top: 24px; }
+.transport-map { height: 420px; }
+.transport-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.transport-legend li { display: flex; align-items: center; gap: 6px; }
+.legend-swatch { display: inline-block; width: 18px; height: 6px; flex: 0 0 auto; border-radius: 3px; background: #b8c0cc; }
+.legend-unknown { background: #b8c0cc; }
+.legend-highlight { height: 10px; background: #ffbd59; }
+.transport-editor-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
+.transport-editor-columns h2 { margin-top: 0; }
+.transport-track-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; max-height: 520px; overflow-y: auto; }
+.transport-track-list li { display: grid; gap: 6px; padding: 10px; background: white; border: 1px solid #dde1e7; border-radius: 8px; }
+.transport-track-list li.is-selected { border-color: #ffbd59; box-shadow: 0 0 0 2px #ffbd59; }
+.track-select { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 0; color: #172033; text-align: left; background: transparent; border: none; }
+.transport-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.transport-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px; background: white; border: 1px solid #dde1e7; border-radius: 8px; }
+.transport-row .legend-swatch { align-self: center; width: 8px; height: 32px; }

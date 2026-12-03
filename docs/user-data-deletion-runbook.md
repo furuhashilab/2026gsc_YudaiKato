@@ -13,8 +13,8 @@
   `auth.users` 行を削除すると、既存のFK設計（`profiles.id REFERENCES auth.users(id)
   ON DELETE CASCADE` を起点に、`music_accounts` / `recording_sessions` /
   `journeys` / `consent_events` まで連鎖削除され、さらに `recording_sessions` の削除が
-  `location_samples` / `listening_events` へ、`journeys` の削除が `join_runs` /
-  `join_results` へと連鎖する）により、関連データが一括で削除される。
+  `location_samples` / `listening_events` / `transport_segments` / `mood_responses` へ、
+  `journeys` の削除が `join_runs` / `join_results` へと連鎖する）により、関連データが一括で削除される。
 - 同意・撤回の履歴（`consent_events`）も、アカウント削除と同時に削除される
   （監査証跡として残す設計にはしていない。残したい場合は本手順の対象外であり、
   実装変更が必要）。
@@ -74,7 +74,9 @@ node --experimental-strip-types scripts/delete-user-data.mts \
   --user-id=<確認したuser-id> --confirm=<同じuser-id>
 ```
 
-実行後、`after` の `counts` がすべて0件であることを確認する。0件でない場合は
+実行後、`after` の `counts` がすべて0件であることを確認する。`after` の子テーブル
+（`location_samples` / `transport_segments` / `mood_responses` など）は、削除**前**に取得した
+セッションID・JourneyIDで数え直しているため、カスケード漏れで行が残っていれば0件にならない。0件でない場合は
 スクリプトがエラーで終了するので、カスケード設定に漏れがないか確認する
 （特に、P1/P2で追加した新しいテーブルがFKカスケードに乗っていないケースを疑う）。
 
@@ -105,5 +107,6 @@ Supabaseのバックアップ（自動バックアップ・Point-in-Time Recover
 
 - [ ] テスト環境のダミーデータで、ドライラン→実削除→件数0件確認、の一連の流れを確認した
 - [ ] `supabase/tests/consent_events_append_only.sql` / `supabase/tests/analysis_eligible_journeys_rls.sql` がテスト環境で通ることを確認した
+- [ ] P1追加テーブル（`transport_segments` / `mood_responses`）のカスケードを `supabase/tests/p1_cascade_delete.sql` で確認した
 - [ ] 本プロジェクトのSupabaseバックアップ保持期間を確認し、本手順の6.に記入した
 - [ ] 台帳（1.）の運用場所（ローカルファイル or 別管理ツール）を決めた

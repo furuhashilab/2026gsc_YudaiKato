@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { assessGpsCoverage } from "@/lib/gps-coverage";
 import { getJourney } from "@/lib/journeys";
 import { getLatestJoinRunByJourney } from "@/lib/join-runs";
 import { listJoinResultsByJoinRunId } from "@/lib/join-results";
@@ -7,6 +8,7 @@ import { listConfirmedListeningEventsWithTrack } from "@/lib/listening-events";
 import { listLocationSamplesBySession } from "@/lib/location-samples";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { sessionTimelineBounds } from "@/lib/transport-segments";
 
 /**
  * /journey/[id]/resultが現在の進捗を表示し、復旧（未完了処理の再実行）を判断するための状態を返す。
@@ -42,6 +44,8 @@ export async function GET(
       getLatestJoinRunByJourney(db, journey.id),
     ]);
     const joinResults = latestJoinRun ? await listJoinResultsByJoinRunId(db, latestJoinRun.id) : [];
+    // 位置サンプルの測位時刻（端末時計）と揃えるため、記録時間も端末時刻を優先する。
+    const bounds = sessionTimelineBounds(recordingSession, Date.now());
 
     return NextResponse.json({
       journey: { id: journey.id, startedAt: journey.startedAt, endedAt: journey.endedAt },
@@ -51,6 +55,12 @@ export async function GET(
         endedAt: recordingSession.endedAt,
       },
       locationSampleCount: locationSamples.length,
+      gpsCoverage: assessGpsCoverage({
+        sampleTimesMs: locationSamples.map((sample) =>
+          Date.parse(sample.geolocationRecordedAt ?? sample.recordedAt)),
+        startMs: bounds.startMs,
+        endMs: bounds.endMs,
+      }),
       listeningEventCount: listeningEvents.length,
       joinResultCount: joinResults.length,
       hasJoinRun: latestJoinRun !== null,

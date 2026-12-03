@@ -138,3 +138,10 @@ test("withdrawResearchConsentは既に撤回済みなら重複して追加しな
   assert.equal(result?.id, "e2");
   assert.equal(rows.length, 2, "既にwithdrawnなら新規行を追加しない");
 });
+
+test("extended data collection (mood/transport/weather) is enabled only when the current version is v2", async () => {
+  const { isExtendedDataCollectionEnabled, EXTENDED_COLLECTION_CONSENT_VERSION } = await import("./types.ts");
+  assert.equal(EXTENDED_COLLECTION_CONSENT_VERSION, "v2");
+  assert.equal(isExtendedDataCollectionEnabled("v1"), false);
+  assert.equal(isExtendedDataCollectionEnabled("v2"), true);
+});

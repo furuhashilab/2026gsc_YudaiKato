@@ -4,7 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 
+import { GPS_STALE_WARNING_MS, isGpsStale } from "@/lib/gps-coverage";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser-client.ts";
+import type { TransportMode } from "@/lib/transport-segments";
+
+import { MoodPicker } from "../mood-picker.tsx";
+import type { MoodValue } from "../mood-picker.tsx";
+import { TransportPicker } from "../transport-picker.tsx";
 
 type Phase = "idle" | "recording" | "finishing" | "error";
 type WakeLockStatus = "idle" | "active" | "unavailable";
@@ -24,6 +30,11 @@ type PendingLocationSample = {
   intervalFromPrevMs: number | null;
 };
 
+/** 記録中の移動手段の切替。clientEventIdでサーバー側が冪等に扱うため、失敗時はそのまま再送する。 */
+type PendingTransportSwitch = { clientEventId: string; mode: TransportMode; at: string };
+/** 開始時の気分の未送信分（最新の1件だけを送ればよい）。value=nullは取り消し。 */
+type PendingStartMood = { value: MoodValue | null; answeredAt: string };
+
 type RecordingSessionResponse = {
   recordingSession: { id: string; startedAt: string };
 };
@@ -41,6 +52,17 @@ const WATCH_OPTIONS: PositionOptions = {
   timeout: 20_000,
   maximumAge: 0,
 };
+
+class HttpError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+/** 4xxは再送しても結果が変わらない（入力不正・対象外）ため、キューから捨てる。 */
+function isPermanentFailure(cause: unknown) {
+  return cause instanceof HttpError && cause.status >= 400 && cause.status < 500 && cause.status !== 401;
+}
 
 function geolocationErrorName(code: number) {
   switch (code) {
@@ -77,7 +99,7 @@ async function requestJson<T>(url: string, options: { method: string; body?: unk
       data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string"
         ? (data as { error: string }).error
         : `リクエストに失敗しました（HTTP ${response.status}）。`;
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return data as T;
 }
@@ -86,7 +108,12 @@ async function sendLocationSamples(sessionId: string, samples: PendingLocationSa
   await requestJson("/api/location-samples", { method: "POST", body: { sessionId, samples } });
 }
 
-export function JourneyRecorder() {
+type Props = {
+  /** 気分・移動手段の記録（v2同意の有効化と同時に公開）を表示するか。 */
+  extendedCollection: boolean;
+};
+
+export function JourneyRecorder({ extendedCollection }: Props) {
   const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
@@ -98,6 +125,12 @@ export function JourneyRecorder() {
   const [uploadWarning, setUploadWarning] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [wakeLockStatus, setWakeLockStatus] = useState<WakeLockStatus>("idle");
+  const [recordingStartedAtMs, setRecordingStartedAtMs] = useState<number | null>(null);
+  const [lastSampleAtMs, setLastSampleAtMs] = useState<number | null>(null);
+  const [sampleCount, setSampleCount] = useState(0);
+  const [transportMode, setTransportMode] = useState<TransportMode | null>(null);
+  const [startMood, setStartMood] = useState<MoodValue | null>(null);
+  const [annotationWarning, setAnnotationWarning] = useState<string | null>(null);
 
   const watchIdRef = useRef<number | null>(null);
   const watchGenerationRef = useRef(0);
@@ -108,6 +141,13 @@ export function JourneyRecorder() {
   const batchTimerRef = useRef<number | null>(null);
   const lastReceivedAtRef = useRef<number | null>(null);
   const wakeLockRef = useRef<WakeLockSentinel | null>(null);
+  const transportQueueRef = useRef<PendingTransportSwitch[]>([]);
+  const pendingStartMoodRef = useRef<PendingStartMood | null>(null);
+  const annotationsFlushingRef = useRef(false);
+  /** 記録開始前に選んだ移動手段。開始タップ時刻を区間の開始として送る。 */
+  const preStartTransportRef = useRef<TransportMode | null>(null);
+  /** 終了タップ時の端末時刻。再試行でも最初の終了操作の時刻を使う。 */
+  const clientEndedAtRef = useRef<string | null>(null);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -196,10 +236,63 @@ export function JourneyRecorder() {
       });
   }, []);
 
+  // 移動手段の切替（順序どおり）と開始時の気分（最新1件）を送る。GPSと同じく、通信失敗時は
+  // キューに残して次の機会に再送し、4xx（再送しても通らない）なら捨てて警告だけ出す。
+  const flushAnnotations = useCallback(async () => {
+    const sid = sessionIdRef.current;
+    if (!sid || annotationsFlushingRef.current) return;
+    annotationsFlushingRef.current = true;
+    try {
+      while (transportQueueRef.current.length > 0) {
+        const next = transportQueueRef.current[0];
+        try {
+          await requestJson(`/api/recording-sessions/${sid}/transport-segments/switch`, {
+            method: "POST",
+            body: next,
+          });
+        } catch (cause) {
+          if (!isPermanentFailure(cause)) throw cause;
+          setAnnotationWarning(`移動手段の切替を保存できませんでした: ${(cause as Error).message}`);
+        }
+        transportQueueRef.current.shift();
+      }
+
+      const pendingMood = pendingStartMoodRef.current;
+      if (pendingMood) {
+        try {
+          await requestJson(`/api/recording-sessions/${sid}/moods`, {
+            method: "PUT",
+            body: {
+              timing: "start",
+              mood: pendingMood.value?.mood ?? null,
+              note: pendingMood.value?.note ?? null,
+              answeredAt: pendingMood.answeredAt,
+            },
+          });
+        } catch (cause) {
+          if (!isPermanentFailure(cause)) throw cause;
+          setAnnotationWarning(`開始時の気分を保存できませんでした: ${(cause as Error).message}`);
+        }
+        // 送信中に回答が変わっていれば、新しい回答を次回送る。
+        if (pendingStartMoodRef.current === pendingMood) pendingStartMoodRef.current = null;
+      }
+      setAnnotationWarning((previous) => (previous?.includes("再送します") ? null : previous));
+    } catch (cause) {
+      setAnnotationWarning(
+        `移動手段・気分の送信に失敗しました: ${cause instanceof Error ? cause.message : "不明なエラー"}（次の送信タイミングで再送します）`,
+      );
+    } finally {
+      annotationsFlushingRef.current = false;
+    }
+  }, []);
+
   const startBatchTimer = useCallback(() => {
     stopBatchTimer();
-    batchTimerRef.current = window.setInterval(() => flushBuffer(), BATCH_INTERVAL_MS);
-  }, [flushBuffer, stopBatchTimer]);
+    batchTimerRef.current = window.setInterval(() => {
+      flushBuffer();
+      void flushAnnotations();
+    }, BATCH_INTERVAL_MS);
+  }, [flushBuffer, flushAnnotations, stopBatchTimer]);
 
   const handlePosition = useCallback((position: GeolocationPosition, generation: number) => {
     if (generation !== watchGenerationRef.current || !recordingRef.current) return;
@@ -225,6 +318,8 @@ export function JourneyRecorder() {
 
     bufferRef.current.push(sample);
     setGpsError(null);
+    setLastSampleAtMs(receivedAtMs);
+    setSampleCount((count) => count + 1);
 
     if (bufferRef.current.length >= BATCH_SIZE) {
       flushBuffer();
@@ -263,11 +358,19 @@ export function JourneyRecorder() {
       return;
     }
 
+    // 開始タップ時の端末時刻。位置サンプルのgeolocation_recorded_at（端末時計）と同じ時間軸。
+    const clientStartedAtMs = Date.now();
+    const clientStartedAt = new Date(clientStartedAtMs).toISOString();
+
     setError(null);
     setGpsError(null);
     setUploadWarning(null);
+    setAnnotationWarning(null);
     bufferRef.current = [];
     lastReceivedAtRef.current = null;
+    clientEndedAtRef.current = null;
+    setLastSampleAtMs(null);
+    setSampleCount(0);
 
     // ユーザー操作（クリック）の文脈を保つため、fetchの前・awaitせずに要求する
     // （iOS Safariはユーザー操作から離れたタイミングでの取得を拒否する場合がある）。
@@ -276,11 +379,12 @@ export function JourneyRecorder() {
     try {
       const { recordingSession } = await requestJson<RecordingSessionResponse>(
         "/api/recording-sessions",
-        { method: "POST" },
+        { method: "POST", body: { clientStartedAt } },
       );
       sessionIdRef.current = recordingSession.id;
       recordingRef.current = true;
       setStartedAt(recordingSession.startedAt);
+      setRecordingStartedAtMs(clientStartedAtMs);
       setPhase("recording");
 
       const generation = watchGenerationRef.current;
@@ -292,12 +396,54 @@ export function JourneyRecorder() {
         WATCH_OPTIONS,
       );
       startBatchTimer();
+
+      if (extendedCollection) {
+        const preStartMode = preStartTransportRef.current;
+        if (preStartMode) {
+          transportQueueRef.current.push({
+            clientEventId: crypto.randomUUID(),
+            mode: preStartMode,
+            at: clientStartedAt,
+          });
+        }
+        void flushAnnotations();
+      }
     } catch (cause) {
       releaseWakeLock();
       setError(cause instanceof Error ? cause.message : "Recording Sessionの作成に失敗しました。");
       setPhase("error");
     }
-  }, [user, handleGeolocationError, handlePosition, startBatchTimer, requestWakeLock, releaseWakeLock]);
+  }, [
+    user,
+    extendedCollection,
+    handleGeolocationError,
+    handlePosition,
+    startBatchTimer,
+    requestWakeLock,
+    releaseWakeLock,
+    flushAnnotations,
+  ]);
+
+  const selectTransportMode = useCallback((mode: TransportMode) => {
+    setTransportMode(mode);
+    if (!recordingRef.current) {
+      preStartTransportRef.current = mode;
+      return;
+    }
+    transportQueueRef.current.push({
+      clientEventId: crypto.randomUUID(),
+      mode,
+      at: new Date().toISOString(),
+    });
+    void flushAnnotations();
+  }, [flushAnnotations]);
+
+  const changeStartMood = useCallback((value: MoodValue | null) => {
+    setStartMood(value);
+    // 上書きのたびに回答時刻を端末時刻で更新する。記録開始前の回答は開始後にまとめて送る。
+    pendingStartMoodRef.current = { value, answeredAt: new Date().toISOString() };
+    if (recordingRef.current) void flushAnnotations();
+  }, [flushAnnotations]);
 
   // finishRecordingはエラー後に同じsessionIdで再試行できるよう設計する。
   // PATCH（終了）・POST /api/journeys はどちらも再実行してよい（終了済みは無害、Journey作成は冪等）。
@@ -305,6 +451,9 @@ export function JourneyRecorder() {
     const sid = sessionIdRef.current;
     if (!sid) return;
 
+    if (clientEndedAtRef.current === null) {
+      clientEndedAtRef.current = new Date().toISOString();
+    }
     if (recordingRef.current) {
       recordingRef.current = false;
       stopGpsWatch();
@@ -315,17 +464,31 @@ export function JourneyRecorder() {
     setPhase("finishing");
 
     try {
-      while (flushingRef.current) {
+      while (flushingRef.current || annotationsFlushingRef.current) {
         await new Promise((resolve) => window.setTimeout(resolve, 100));
       }
       if (bufferRef.current.length > 0) {
         const remaining = bufferRef.current;
         bufferRef.current = [];
-        await sendLocationSamples(sid, remaining);
+        try {
+          await sendLocationSamples(sid, remaining);
+        } catch (cause) {
+          bufferRef.current = [...remaining, ...bufferRef.current];
+          throw cause;
+        }
+      }
+
+      // 移動手段・開始時の気分はセッションが記録中のうちに送り切る（終了後は受け付けないため）。
+      await flushAnnotations();
+      if (transportQueueRef.current.length > 0 || pendingStartMoodRef.current !== null) {
+        throw new Error("移動手段・気分の送信に失敗しました。通信状況を確認して再試行してください。");
       }
 
       try {
-        await requestJson(`/api/recording-sessions/${sid}`, { method: "PATCH" });
+        await requestJson(`/api/recording-sessions/${sid}`, {
+          method: "PATCH",
+          body: { clientEndedAt: clientEndedAtRef.current },
+        });
       } catch (cause) {
         const alreadyEnded = cause instanceof Error && cause.message.includes("すでに終了");
         if (!alreadyEnded) throw cause;
@@ -341,7 +504,7 @@ export function JourneyRecorder() {
       setError(cause instanceof Error ? cause.message : "予期しないエラーが発生しました。");
       setPhase("error");
     }
-  }, [router, stopGpsWatch, stopBatchTimer, releaseWakeLock]);
+  }, [router, stopGpsWatch, stopBatchTimer, releaseWakeLock, flushAnnotations]);
 
   useEffect(() => {
     if (phase !== "recording") return;
@@ -379,6 +542,10 @@ export function JourneyRecorder() {
   const canStart = phase === "idle";
   const canFinish = phase === "recording" || phase === "error";
   const elapsedMs = startedAt && now ? now.getTime() - new Date(startedAt).getTime() : 0;
+  const gpsStale =
+    recording && now !== null && recordingStartedAtMs !== null &&
+    isGpsStale(now.getTime(), lastSampleAtMs, recordingStartedAtMs);
+  const annotationsEditable = phase === "idle" || phase === "recording";
 
   return (
     <>
@@ -391,7 +558,15 @@ export function JourneyRecorder() {
       <section className={`recording-panel ${recording ? "is-recording" : ""}`} aria-live="polite">
         <span className="recording-indicator" aria-hidden="true" />
         <strong>{formatDuration(elapsedMs)}</strong>
+        {recording && <span className="recording-sample-count">位置 {sampleCount}件</span>}
       </section>
+
+      {gpsStale && (
+        <p className="error" role="alert">
+          <strong>位置情報が{Math.round(GPS_STALE_WARNING_MS / 1_000)}秒以上届いていません。</strong>
+          画面を点けたままこのページを開いておき、端末の位置情報がオンになっているか確認してください。地下鉄やトンネルなどでは届かないことがあり、その場合はそのまま記録を続けて構いません。
+        </p>
+      )}
 
       <div className="actions">
         <button type="button" onClick={() => void startRecording()} disabled={!canStart}>
@@ -405,11 +580,31 @@ export function JourneyRecorder() {
       {phase === "finishing" && <p className="notice">記録を保存しています…</p>}
       {recording && wakeLockStatus === "active" && <p className="notice">画面の自動消灯を防止中</p>}
       {recording && wakeLockStatus === "unavailable" && (
-        <p className="notice">画面が消えると位置が記録されない場合があります。画面を点けたままにしてください。</p>
+        <p className="notice">
+          この端末では画面の自動ロックを防止できません。画面が消えると位置が記録されない場合があるため、記録中はこの画面を開いたままにしてください。
+        </p>
       )}
       {gpsError && <p className="error" role="alert"><strong>Geolocationエラー:</strong> {gpsError}</p>}
       {uploadWarning && <p className="notice">{uploadWarning}</p>}
+      {annotationWarning && <p className="notice">{annotationWarning}</p>}
       {error && <p className="error" role="alert"><strong>エラー:</strong> {error}</p>}
+
+      {extendedCollection && (
+        <section className="annotation-panel" aria-label="移動手段と気分">
+          <TransportPicker
+            legend={recording ? "いまの移動手段（乗り換えたら押してください）" : "移動手段"}
+            value={transportMode}
+            onSelect={selectTransportMode}
+            disabled={!annotationsEditable}
+          />
+          <MoodPicker
+            legend="記録開始時の気分"
+            value={startMood}
+            onChange={changeStartMood}
+            disabled={!annotationsEditable}
+          />
+        </section>
+      )}
     </>
   );
 }

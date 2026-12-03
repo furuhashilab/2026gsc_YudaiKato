@@ -13,6 +13,10 @@ export type RecordingSession = {
    * (analysis_eligible_journeys)はこれを起点にしており、NULLのセッションは分析対象外になる。
    */
   consentEventId: string | null;
+  /** 開始タップ時の端末時刻（location_samples.geolocation_recorded_atと同じ時間軸）。既存セッションはNULL。 */
+  clientStartedAt: string | null;
+  /** 終了タップ時の端末時刻。既存セッションや復旧経路で終了したセッションはNULL。 */
+  clientEndedAt: string | null;
   createdAt: string;
 };
 
@@ -21,4 +25,6 @@ export type CreateRecordingSessionInput = {
   deviceInfo?: Record<string, unknown> | null;
   /** 作成時点の有効な同意イベントID。呼び出し側(APIルート)が同意チェック後に渡す。 */
   consentEventId: string;
+  /** 開始タップ時の端末時刻（検証済み）。 */
+  clientStartedAt?: string | null;
 };
