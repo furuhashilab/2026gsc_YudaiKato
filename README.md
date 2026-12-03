@@ -298,7 +298,7 @@ TODO（加藤確認）：上記の集計値は、コード中のコメントか�
 
 ゼミ論と同じく、記録時に「現在の天気」を取得する方式（記録時取得）とした。過去の日時の天気を後から取得する方法は使っていない。
 
-- **取得元**：OpenWeatherの現在の天気API（Current Weather Data 2.5）。取得元と製品を`provider`（`openweather-current-2.5`）として保存する。無料プランのデータはODbL（Open Database License）で提供され、出典表示が必須である（「データ出典」を参照）。結果画面の天気の欄に出典を表示している。
+- **取得元**：OpenWeatherの現在の天気API（Current Weather Data 2.5）。取得元と製品を`provider`（`openweather-current-2.5`）として保存する。無料プランのデータはODbL（Open Database License）で提供され、出典表示が必須である（「データ出典」を参照）。結果画面の天気の欄に出典（出典の一文、OpenWeatherのサイトへのリンク、OpenWeatherのロゴ）を表示している。
 - **取得の時点**
   - 記録開始時：最初の位置サンプルがサーバーに保存された直後に、そのサンプルの座標で取得する。
   - 記録終了時：記録終了の直後に、最後の位置サンプルの座標で取得する。
@@ -1058,6 +1058,9 @@ pnpm build
 # データ出典
 
 - **天気**：Weather data provided by [OpenWeather](https://openweathermap.org/)（https://openweathermap.org/）。OpenWeatherの無料プランのデータは[Open Database License（ODbL）](https://opendatacommons.org/licenses/odbl/)に基づいて提供される。OpenWeatherのFAQ（[Licensing and attribution](https://openweathermap.org/faq)）では、出典の一文、OpenWeatherのサイトへのリンク、OpenWeatherのロゴの表示が求められている。
+  - **ライセンス**：データは[Open Database License（ODbL）](https://opendatacommons.org/licenses/odbl/)、APIなど（データ以外）は[Creative Commons Attribution-ShareAlike 4.0（CC BY-SA 4.0）](https://creativecommons.org/licenses/by-sa/4.0/)。
+  - **出典表示の方法**：2026年12月3日に、OpenWeatherからメールで、「Weather data provided by OpenWeather」の一文、OpenWeatherのサイトへのリンク、OpenWeatherのロゴの表示で十分との回答を得た。あわせて、ロゴの公式ファイル（画面用RGB、明るい背景用と暗い背景用）の提供を受けた。
+  - **ロゴ**：提供を受けたファイルを`public/openweather-logo.png`（明るい背景用）と`public/openweather-logo-negative.png`（暗い背景用）に置き、自サーバーから配信している（外部のURLから読み込むと参加者のIPアドレスが外部に送られるため）。ロゴの色・形・縦横比は変えず、周りの透明な余白も切り取らず、表示サイズだけCSSで調整している。アプリはライトモードのみのため、結果画面では明るい背景用のロゴを使っている。
 
 ---
 

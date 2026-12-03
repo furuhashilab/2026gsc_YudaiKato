@@ -139,13 +139,32 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
         <p className="summary">
           天気はOpenWeatherの「現在の天気」を、約1km単位に丸めた位置で記録時に取得しています。
         </p>
-        {/* OpenWeatherの無料プラン（ODbL）で必須の出典表示（https://openweathermap.org/faq）。 */}
+        {/*
+          OpenWeatherの出典表示（出典の一文＋サイトへのリンク＋ロゴ）。
+          2026-12-03にOpenWeatherからメールで、この3つで十分との回答を得た。
+          ロゴはOpenWeather提供の公式ファイルをpublic/に置いて自サーバーから配信する
+          （外部URLから読み込むと参加者のIPが外部に送られるため）。
+          ファイルは加工せず（色・形・縦横比・透明な余白を保つ）、表示サイズだけCSSで調整する。
+          アプリはライトモードのみ（globals.cssでcolor-scheme: light）なので、明るい背景用のロゴを使う。
+          暗い背景用（openweather-logo-negative.png）はダークモードを入れるときに使う。
+        */}
         <p className="weather-attribution">
-          Weather data provided by{" "}
-          <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">
-            OpenWeather
-          </a>
-          {" "}(https://openweathermap.org/)
+          <span>
+            Weather data provided by{" "}
+            <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">
+              OpenWeather
+            </a>
+            {" "}(https://openweathermap.org/)
+          </span>
+          {/* next/imageの最適化（再エンコード）を通さず、公式ファイルをそのまま配信する。 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="weather-attribution-logo"
+            src="/openweather-logo.png"
+            alt="OpenWeather"
+            width={600}
+            height={340}
+          />
         </p>
       </section>
 
