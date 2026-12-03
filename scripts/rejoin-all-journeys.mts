@@ -62,7 +62,7 @@ function toTimelineScrobble(event: ListeningEventWithTrack): TimelineScrobble {
   };
 }
 
-/** v0.1相当：サーバー受信時刻(recorded_at)のみを使う（比較用、DBには書き込まない）。 */
+/** v0.1相当：ブラウザが位置を受け取った時刻(recorded_at、端末時計)のみを使う（比較用、DBには書き込まない）。 */
 function toTimelineLocationSampleV1(sample: LocationSample): TimelineLocationSample {
   return {
     id: sample.id,
