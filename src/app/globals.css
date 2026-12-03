@@ -169,3 +169,5 @@ th { background: #eef1f5; }
 .transport-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px; background: white; border: 1px solid #dde1e7; border-radius: 8px; }
 .transport-row .legend-swatch { align-self: center; width: 8px; height: 32px; }
 .weather-attribution { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: #526071; font-size: 13px; }
+/* OpenWeatherのロゴ：ファイルは600×340（周りの透明な余白を含む）。幅だけ指定し、高さは縦横比のまま（height: auto）。 */
+.weather-attribution-logo { width: 128px; height: auto; flex: 0 0 auto; }
