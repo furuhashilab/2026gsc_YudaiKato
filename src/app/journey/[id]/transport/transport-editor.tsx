@@ -16,7 +16,7 @@ import {
 } from "@/lib/transport-segments";
 import type { TransportMode, TransportTimelineItem } from "@/lib/transport-segments";
 
-import { fetchJourneyAnnotations, formatClock, requestJson } from "../../annotations-client.ts";
+import { fetchJourneyAnnotations, formatClock, formatTrackTime, requestJson } from "../../annotations-client.ts";
 import type { JourneyAnnotations } from "../../annotations-client.ts";
 import { TRANSPORT_MODE_COLORS, TransportMap } from "./transport-map.tsx";
 
@@ -107,7 +107,7 @@ export function TransportEditor({ journeyId }: Props) {
   const tracks = useMemo(() => data?.tracks ?? [], [data]);
   const selectedTrack = tracks.find((track) => track.listeningEventId === selectedTrackId) ?? null;
   const highlight = useMemo(() => {
-    if (!selectedTrack || !bounds) return null;
+    if (!selectedTrack || !bounds || !selectedTrack.startTimeKnown) return null;
     const startMs = Date.parse(selectedTrack.startedAt);
     const index = tracks.indexOf(selectedTrack);
     const fallbackEnd = tracks[index + 1] ? Date.parse(tracks[index + 1].startedAt) : bounds.endMs;
@@ -251,11 +251,17 @@ export function TransportEditor({ journeyId }: Props) {
                       track.listeningEventId === selectedTrackId ? null : track.listeningEventId,
                     )}
                   >
-                    <span className="song-time">{formatClock(track.startedAt)}</span>
+                    <span className="song-time">{formatTrackTime(track)}</span>
                     <strong>{track.trackName}</strong>
                     <span className="summary">{track.artistName}</span>
                   </button>
-                  <button type="button" className="secondary-button" onClick={() => transferAt(track.startedAt)}>
+                  {/* 開始時刻が不明な曲は、乗り換えの境界に使える時刻が無いので押せないようにする。 */}
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={() => transferAt(track.startedAt)}
+                    disabled={!track.startTimeKnown}
+                  >
                     この曲から乗り換え
                   </button>
                 </li>

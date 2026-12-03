@@ -41,6 +41,8 @@ type RecordingSessionResponse = {
 type JourneyResponse = { journey: { id: string } };
 
 const BATCH_SIZE = 5;
+/** 開始時の天気の要求回数の上限（サンプル未保存・通信失敗での再試行を含む）。 */
+const START_WEATHER_MAX_ATTEMPTS = 5;
 const BATCH_INTERVAL_MS = 30_000;
 const GEOLOCATION_ERROR_CODE = {
   PERMISSION_DENIED: 1,
@@ -148,6 +150,8 @@ export function JourneyRecorder({ extendedCollection }: Props) {
   const preStartTransportRef = useRef<TransportMode | null>(null);
   /** 終了タップ時の端末時刻。再試行でも最初の終了操作の時刻を使う。 */
   const clientEndedAtRef = useRef<string | null>(null);
+  /** 開始時の天気の取得状況（最初の位置サンプルの保存後に1回。失敗時は数回まで再試行）。 */
+  const startWeatherRef = useRef({ done: false, inFlight: false, attempts: 0 });
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -211,6 +215,30 @@ export function JourneyRecorder({ extendedCollection }: Props) {
     }
   }, []);
 
+  // 開始時の天気：最初の位置サンプルがサーバーに保存された後に要求する（座標はサーバーが
+  // 保存済みのサンプルから選ぶ）。結果は待たず、失敗しても記録は止めない。
+  // 202（サンプル未保存）や通信失敗のときは、次の送信のあとに再試行する。
+  const requestStartWeather = useCallback(() => {
+    const sid = sessionIdRef.current;
+    const state = startWeatherRef.current;
+    if (!extendedCollection || !sid || !recordingRef.current) return;
+    if (state.done || state.inFlight || state.attempts >= START_WEATHER_MAX_ATTEMPTS) return;
+    state.inFlight = true;
+    state.attempts += 1;
+    fetch(`/api/recording-sessions/${sid}/weather`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ timing: "start" }),
+    })
+      .then((response) => {
+        if (response.status !== 202 && response.status < 500) state.done = true;
+      })
+      .catch(() => {})
+      .finally(() => {
+        state.inFlight = false;
+      });
+  }, [extendedCollection]);
+
   const flushBuffer = useCallback(() => {
     const sid = sessionIdRef.current;
     if (!sid || flushingRef.current || bufferRef.current.length === 0) return;
@@ -222,6 +250,7 @@ export function JourneyRecorder({ extendedCollection }: Props) {
     sendLocationSamples(sid, batch)
       .then(() => {
         setUploadWarning(null);
+        requestStartWeather();
       })
       .catch((cause: unknown) => {
         bufferRef.current = [...batch, ...bufferRef.current];
@@ -234,7 +263,7 @@ export function JourneyRecorder({ extendedCollection }: Props) {
       .finally(() => {
         flushingRef.current = false;
       });
-  }, []);
+  }, [requestStartWeather]);
 
   // 移動手段の切替（順序どおり）と開始時の気分（最新1件）を送る。GPSと同じく、通信失敗時は
   // キューに残して次の機会に再送し、4xx（再送しても通らない）なら捨てて警告だけ出す。
@@ -321,10 +350,14 @@ export function JourneyRecorder({ extendedCollection }: Props) {
     setLastSampleAtMs(receivedAtMs);
     setSampleCount((count) => count + 1);
 
-    if (bufferRef.current.length >= BATCH_SIZE) {
+    // 開始時の天気を早く取れるよう、天気の取得が済むまでは受け取るたびに送信する。
+    const startWeather = startWeatherRef.current;
+    const awaitingStartWeather =
+      extendedCollection && !startWeather.done && startWeather.attempts < START_WEATHER_MAX_ATTEMPTS;
+    if (bufferRef.current.length >= BATCH_SIZE || awaitingStartWeather) {
       flushBuffer();
     }
-  }, [flushBuffer]);
+  }, [flushBuffer, extendedCollection]);
 
   const handleGeolocationError = useCallback((positionError: GeolocationPositionError) => {
     const name = geolocationErrorName(positionError.code);
@@ -369,6 +402,7 @@ export function JourneyRecorder({ extendedCollection }: Props) {
     bufferRef.current = [];
     lastReceivedAtRef.current = null;
     clientEndedAtRef.current = null;
+    startWeatherRef.current = { done: false, inFlight: false, attempts: 0 };
     setLastSampleAtMs(null);
     setSampleCount(0);
 
@@ -494,6 +528,16 @@ export function JourneyRecorder({ extendedCollection }: Props) {
         if (!alreadyEnded) throw cause;
       }
 
+      // 終了時の天気（最後の位置サンプルの座標）。結果は待たず、失敗しても終了処理は止めない。
+      // 届かなかった場合も、結果画面がもう一度要求する。
+      if (extendedCollection) {
+        void fetch(`/api/recording-sessions/${sid}/weather`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ timing: "end" }),
+        }).catch(() => {});
+      }
+
       const { journey } = await requestJson<JourneyResponse>("/api/journeys", {
         method: "POST",
         body: { sessionId: sid },
@@ -504,7 +548,7 @@ export function JourneyRecorder({ extendedCollection }: Props) {
       setError(cause instanceof Error ? cause.message : "予期しないエラーが発生しました。");
       setPhase("error");
     }
-  }, [router, stopGpsWatch, stopBatchTimer, releaseWakeLock, flushAnnotations]);
+  }, [router, stopGpsWatch, stopBatchTimer, releaseWakeLock, flushAnnotations, extendedCollection]);
 
   useEffect(() => {
     if (phase !== "recording") return;

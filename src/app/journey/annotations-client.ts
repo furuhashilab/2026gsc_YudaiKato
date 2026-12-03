@@ -17,6 +17,9 @@ export type JourneyAnnotations = {
     trackName: string;
     artistName: string;
     startedAt: string;
+    /** falseなら開始時刻が不明（startedAtは仮置き）。 */
+    startTimeKnown: boolean;
+    endedAt: string | null;
     estimatedEndedAt: string | null;
   }[];
   moods: {
@@ -32,6 +35,16 @@ export type JourneyAnnotations = {
     startedAt: string;
     endedAt: string | null;
     source: TransportSegmentSource;
+  }[];
+  weather: {
+    timing: "start" | "end";
+    status: "ok" | "failed" | "no_location";
+    dt: string | null;
+    weatherMain: string | null;
+    weatherDescription: string | null;
+    tempC: number | null;
+    rain1hMm: number | null;
+    errorCode: string | null;
   }[];
   gpsPoints: { t: string; lon: number; lat: number }[];
 };
@@ -74,6 +87,17 @@ export async function saveMood(
     method: "PUT",
     body: { ...input, answeredAt: new Date().toISOString() },
   });
+}
+
+/**
+ * 曲一覧の時刻表示。開始時刻が分かる曲は開始時刻（HH:MM:SS）、分からない曲は
+ * 「開始時刻不明（終了 HH:MM）」と表示する（仮置きの値を開始時刻として見せない）。
+ */
+export function formatTrackTime(track: JourneyAnnotations["tracks"][number]): string {
+  if (track.startTimeKnown) return formatClock(track.startedAt);
+  const end = track.endedAt ?? track.startedAt;
+  const endLabel = new Date(end).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+  return `開始時刻不明（終了 ${endLabel}）`;
 }
 
 /** 曲の開始時刻などの表示用（ローカル時刻 HH:MM:SS）。 */

@@ -294,10 +294,34 @@ TODO（加藤確認）：上記の集計値は、コード中のコメントか�
 - 地下鉄の区間などでは長い欠測が正常に起きるため、記録終了後の表示は警告ではなく事実の表示としている。
 - しきい値はいずれも仮の値である。TODO（加藤確認）：本番データの欠測の分布を見てから見直すかどうか。
 
-## 2.9 データ管理
+## 2.9 天気
 
-- 位置ログ、聴取履歴、Journey、気分、移動手段は、本人だけが閲覧できるように管理する（SupabaseのRow Level Securityと、サーバーAPIでの所有者確認）。
-- 気分・移動手段などのデータは、Recording Sessionの削除に連動して削除される（`ON DELETE CASCADE`）。そのため、2.2節の削除スクリプトで漏れなく削除できる。
+ゼミ論と同じく、記録時に「現在の天気」を取得する方式（記録時取得）とした。過去の日時の天気を後から取得する方法は使っていない。
+
+- **取得元**：OpenWeatherの現在の天気API（Current Weather Data 2.5）。取得元と製品を`provider`（`openweather-current-2.5`）として保存する。無料プランのデータはODbL（Open Database License）で提供され、出典表示が必須である（「データ出典」を参照）。結果画面の天気の欄に出典を表示している。
+- **取得の時点**
+  - 記録開始時：最初の位置サンプルがサーバーに保存された直後に、そのサンプルの座標で取得する。
+  - 記録終了時：記録終了の直後に、最後の位置サンプルの座標で取得する。
+  - 現在の天気APIで後から取得すると、記録時とは別の時刻の天気になる。そのため、記録終了時の天気は記録終了（サーバー時刻）から10分以内に限って取得する。記録中に開始時の天気を取得できなかった場合も、後から取り直さない。
+- **送信する位置**：小数点以下2桁（約1km）に丸めた緯度・経度だけを送る。保存する座標も丸めた値だけで、どの位置サンプルを使ったかは`location_sample_id`で参照する。APIキーと座標はサーバーのログに出さない。
+- **保存する値**：観測時刻（`dt`、提供元が返す時刻）、使った位置サンプルの測位時刻（`location_sampled_at`、端末時計）、天気の種類（`weather_id`・`weather_main`・`weather_description`）、気温、湿度、風速、雲量、直近1時間の降水量。降水量は、雨が報告されなかった場合は0ではなく空のまま保存する。
+- **状態**：`status`に結果を記録する。
+
+| `status` | 内容 |
+| --- | --- |
+| `ok` | 取得できた |
+| `failed` | 取得できなかった（`error_code`に理由。例：`timeout`、`http_429`、記録中に取得できなかった場合の`not_fetched_during_recording`）。失敗は3回まで再試行する |
+| `no_location` | 位置サンプルがなかったため、取得していない |
+
+- 天気の取得に失敗しても、記録の開始・終了やJourneyの作成は止めない。
+- 天気の取得は、v2以降の同意で記録したセッションに限って行う。
+
+**観測時刻と測位時刻の差の扱い**：観測時刻（`dt`）と、使った位置サンプルの測位時刻（`location_sampled_at`）の差の分布を記録・報告し、差が60分を超えるものは参考値として扱う。実データを見て最終決定する。
+
+## 2.10 データ管理
+
+- 位置ログ、聴取履歴、Journey、気分、移動手段、天気は、本人だけが閲覧できるように管理する（SupabaseのRow Level Securityと、サーバーAPIでの所有者確認）。
+- 気分・移動手段・天気などのデータは、Recording Sessionの削除に連動して削除される（`ON DELETE CASCADE`）。そのため、2.2節の削除スクリプトで漏れなく削除できる。
 
 TODO（加藤確認）：データの保存期間（同意文では2027年3月31日まで）と、Supabaseのバックアップ保持期間に関する記述をここに加えるか。
 
@@ -325,7 +349,7 @@ TODO（加藤確認）：データの保存期間（同意文では2027年3月31
 
 ## 3.5 天気と音楽聴取
 
-データ収集中。（天気の収集はP2で実装予定）
+データ収集中。
 
 ---
 
@@ -1004,13 +1028,16 @@ pnpm dev
 必要な環境変数：
 
 ```env
+# 2026年12月以降、新規の取り込みには使わない（Last.fmの既存データ用）
 LASTFM_API_KEY=
+# 天気（P2）の取得に使うOpenWeatherのAPIキー（サーバー専用）
+OPENWEATHER_API_KEY=
 
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 
-# 気分・移動手段（P1）・天気（P2）を有効にする同意バージョン。未設定時はv1
+# 同意バージョン。v2で気分・移動手段・天気、v3でListenBrainzからの取り込みを有効にする。未設定時はv1
 RESEARCH_CONSENT_VERSION=
 ```
 
@@ -1028,11 +1055,19 @@ pnpm build
 
 ---
 
+# データ出典
+
+- **天気**：Weather data provided by [OpenWeather](https://openweathermap.org/)（https://openweathermap.org/）。OpenWeatherの無料プランのデータは[Open Database License（ODbL）](https://opendatacommons.org/licenses/odbl/)に基づいて提供される。OpenWeatherのFAQ（[Licensing and attribution](https://openweathermap.org/faq)）では、出典の一文、OpenWeatherのサイトへのリンク、OpenWeatherのロゴの表示が求められている。
+
+---
+
 # 参考資料
 
 - [古橋研究室 卒論・ゼミ論ルール](https://github.com/furuhashilab/README/issues/5)
 - [2025年度ゼミ論リポジトリ](https://github.com/furuhashilab/2025gsc_YudaiKato)
 - [Last.fm API](https://www.last.fm/api)
+- [ListenBrainz API](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html)
+- [OpenWeather Current Weather Data](https://openweathermap.org/current)
 - [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API)
 - [OpenStreetMap](https://www.openstreetmap.org/)
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)

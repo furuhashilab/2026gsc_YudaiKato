@@ -5,12 +5,32 @@ import { useCallback, useEffect, useState } from "react";
 import type { MoodTiming } from "@/lib/mood-responses";
 import { TRANSPORT_MODE_LABELS } from "@/lib/transport-segments";
 
-import { fetchJourneyAnnotations, formatClock, saveMood } from "../../annotations-client.ts";
+import {
+  fetchJourneyAnnotations,
+  formatClock,
+  formatTrackTime,
+  requestJson,
+  saveMood,
+} from "../../annotations-client.ts";
 import type { JourneyAnnotations } from "../../annotations-client.ts";
 import { MoodPicker } from "../../mood-picker.tsx";
 import type { MoodValue } from "../../mood-picker.tsx";
 
 type Props = { journeyId: string };
+
+type WeatherRow = JourneyAnnotations["weather"][number];
+
+function describeWeather(row: WeatherRow | undefined): string {
+  if (!row) return "取得していません";
+  if (row.status === "no_location") return "位置情報がなかったため取得していません";
+  if (row.status === "failed") return "取得できませんでした";
+  const parts = [
+    row.weatherDescription ?? row.weatherMain ?? "（天気の種類なし）",
+    row.tempC === null ? null : `${row.tempC.toFixed(1)}℃`,
+    row.rain1hMm === null ? null : `降水 ${row.rain1hMm}mm/h`,
+  ].filter((part): part is string => part !== null);
+  return `${parts.join("・")}（${formatClock(row.dt)}時点）`;
+}
 
 /** 気分の回答キー（終了時=“end”、曲ごと=“retrospective:<listeningEventId>”）。 */
 function moodKey(timing: MoodTiming, listeningEventId: string | null) {
@@ -30,9 +50,24 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
   useEffect(() => {
     let cancelled = false;
     fetchJourneyAnnotations(journeyId)
-      .then((annotations) => {
+      .then(async (annotations) => {
         if (cancelled) return;
         setData(annotations);
+        // 終了時の天気が記録画面から届いていなければ、ここでもう一度要求する
+        // （サーバー側は記録終了から10分以内だけ取得し、それ以降は何もしない）。
+        const hasEndWeather = annotations.weather.some((row) => row.timing === "end");
+        if (annotations.extendedCollection && annotations.session.status !== "recording" && !hasEndWeather) {
+          try {
+            await requestJson(`/api/recording-sessions/${annotations.session.id}/weather`, {
+              method: "POST",
+              body: { timing: "end" },
+            });
+            const refreshed = await fetchJourneyAnnotations(journeyId);
+            if (!cancelled) setData((current) => (current ? { ...current, weather: refreshed.weather } : current));
+          } catch {
+            // 天気の取得は任意。失敗しても画面の他の部分には影響させない。
+          }
+        }
         setMoods(Object.fromEntries(annotations.moods.map((mood) => [
           moodKey(mood.timing, mood.listeningEventId),
           { mood: mood.mood, note: mood.note },
@@ -95,6 +130,25 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
         />
       </section>
 
+      <section className="annotation-panel" aria-label="天気">
+        <h2>天気</h2>
+        <ul className="transport-summary">
+          <li>記録開始時：{describeWeather(data.weather.find((row) => row.timing === "start"))}</li>
+          <li>記録終了時：{describeWeather(data.weather.find((row) => row.timing === "end"))}</li>
+        </ul>
+        <p className="summary">
+          天気はOpenWeatherの「現在の天気」を、約1km単位に丸めた位置で記録時に取得しています。
+        </p>
+        {/* OpenWeatherの無料プラン（ODbL）で必須の出典表示（https://openweathermap.org/faq）。 */}
+        <p className="weather-attribution">
+          Weather data provided by{" "}
+          <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">
+            OpenWeather
+          </a>
+          {" "}(https://openweathermap.org/)
+        </p>
+      </section>
+
       <section className="annotation-panel" aria-label="移動手段">
         <h2>移動手段</h2>
         {data.transportSegments.length === 0 ? (
@@ -126,7 +180,7 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
               return (
                 <li key={track.listeningEventId}>
                   <div className="song-mood-heading">
-                    <span className="song-time">{formatClock(track.startedAt)}</span>
+                    <span className="song-time">{formatTrackTime(track)}</span>
                     <strong>{track.trackName}</strong>
                     <span className="summary">{track.artistName}</span>
                   </div>
