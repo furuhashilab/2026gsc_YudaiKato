@@ -2,12 +2,19 @@
 export const MOODS = ["happy", "soso", "sad", "other"] as const;
 export type Mood = (typeof MOODS)[number];
 
+/**
+ * 画面表示ラベル。ゼミ論との比較の前提をそろえるため、ゼミ論と同じ英語ラベルを
+ * そのまま表示し、日本語訳は付けない（研究者決定 2026-12-03）。
+ */
 export const MOOD_LABELS: Record<Mood, string> = {
-  happy: "楽しい",
-  soso: "ふつう",
-  sad: "かなしい",
-  other: "その他",
+  happy: "happy",
+  soso: "soso",
+  sad: "sad",
+  other: "other",
 };
+
+/** other選択時のメモ欄のプレースホルダ（ゼミ論と同じ文言）。 */
+export const MOOD_NOTE_PLACEHOLDER = "moodメモ（任意）";
 
 /** DBの既定値と同じ。設問の文言・選択肢を変えたら新しい値にする。 */
 export const MOOD_INSTRUMENT_VERSION = "2025gsc-4choice-v1";

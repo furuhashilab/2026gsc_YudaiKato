@@ -6,6 +6,7 @@ import {
   countNoteCharacters,
   MOOD_LABELS,
   MOOD_NOTE_MAX_LENGTH,
+  MOOD_NOTE_PLACEHOLDER,
   MOODS,
 } from "@/lib/mood-responses";
 import type { Mood } from "@/lib/mood-responses";
@@ -71,10 +72,11 @@ export function MoodPicker({ legend, value, onChange, disabled = false, status =
       </div>
       {value?.mood === "other" && (
         <label htmlFor={noteId} className="choice-note">
-          メモ（任意・{MOOD_NOTE_MAX_LENGTH}字まで）
           <input
             id={noteId}
             type="text"
+            placeholder={MOOD_NOTE_PLACEHOLDER}
+            aria-label={MOOD_NOTE_PLACEHOLDER}
             value={noteDraft}
             onChange={(event) => setNoteDraft(event.target.value)}
             onBlur={commitNote}

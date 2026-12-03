@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { MOOD_INSTRUMENT_VERSION, MOOD_NOTE_MAX_LENGTH, MOODS } from "./types.ts";
+import {
+  MOOD_INSTRUMENT_VERSION,
+  MOOD_LABELS,
+  MOOD_NOTE_MAX_LENGTH,
+  MOOD_NOTE_PLACEHOLDER,
+  MOODS,
+} from "./types.ts";
 import { countNoteCharacters, normalizeMoodNote, parseMoodInput } from "./validation.ts";
 
 const AT = "2026-12-03T09:00:00.000Z";
@@ -10,6 +16,11 @@ const EVENT_ID = "33333333-3333-4333-8333-333333333333";
 test("the instrument inherits the 2025gsc 4-choice set", () => {
   assert.deepEqual([...MOODS], ["happy", "soso", "sad", "other"]);
   assert.equal(MOOD_INSTRUMENT_VERSION, "2025gsc-4choice-v1");
+});
+
+test("labels and the note placeholder match the 2025gsc paper (no Japanese translation)", () => {
+  for (const mood of MOODS) assert.equal(MOOD_LABELS[mood], mood);
+  assert.equal(MOOD_NOTE_PLACEHOLDER, "moodメモ（任意）");
 });
 
 test("start/end answers need no listening event and reject one", () => {

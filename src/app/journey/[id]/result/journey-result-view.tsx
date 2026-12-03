@@ -27,30 +27,33 @@ function formatDuration(milliseconds: number) {
   return hours > 0 ? `${hours}時間${minutes}分` : `${minutes}分${seconds}秒`;
 }
 
-/** 記録終了後のGPS取得状況の通知。しきい値はsrc/lib/gps-coverageの仮設定。 */
+/**
+ * 記録終了後のGPS取得状況の表示。地下鉄・トンネルなどでは長い欠測が正常に起きるため、
+ * 警告ではなく「少なかった区間がある」という事実だけを表示する（研究者決定 2026-12-03）。
+ * しきい値はsrc/lib/gps-coverageの仮設定。
+ */
 function GpsCoverageNotice({ coverage }: { coverage: GpsCoverage }) {
   if (coverage.issues.length === 0) return null;
-  const messages: string[] = [];
+  const details: string[] = [];
   if (coverage.issues.includes("no_samples")) {
-    messages.push("位置情報が1件も記録されていません。地図や曲ごとの場所は表示できません。");
+    details.push("この記録では位置情報が記録されていません。");
   }
   if (coverage.issues.includes("low_rate") && coverage.samplesPerMinute !== null) {
-    messages.push(
-      `位置情報の記録が極端に少なくなっています（1分あたり${coverage.samplesPerMinute.toFixed(1)}件、目安は${GPS_MIN_SAMPLES_PER_MINUTE}件以上）。`,
+    details.push(
+      `記録全体では1分あたり${coverage.samplesPerMinute.toFixed(1)}件でした（目安：${GPS_MIN_SAMPLES_PER_MINUTE}件）。`,
     );
   }
   if (coverage.issues.includes("long_gap")) {
-    messages.push(
-      `位置情報が最大${formatDuration(coverage.maxGapMs)}途切れていました（${Math.round(GPS_LONG_GAP_MS / 60_000)}分以上の欠測）。`,
+    details.push(
+      `位置情報が届かなかった最長の時間は${formatDuration(coverage.maxGapMs)}でした（目安：${Math.round(GPS_LONG_GAP_MS / 60_000)}分）。`,
     );
   }
   return (
-    <div className="error" role="alert">
-      <strong>GPSの記録が不足しています</strong>
+    <div className="notice gps-coverage-notice">
+      <strong>GPSが少なかった区間があります</strong>
       <ul>
-        {messages.map((message) => <li key={message}>{message}</li>)}
+        {details.map((detail) => <li key={detail}>{detail}</li>)}
       </ul>
-      次回は、記録中に画面を点けたままこのページを開いておき、端末の位置情報がオンになっているか確認してください。
     </div>
   );
 }

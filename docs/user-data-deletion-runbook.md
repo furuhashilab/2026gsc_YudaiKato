@@ -74,7 +74,9 @@ node --experimental-strip-types scripts/delete-user-data.mts \
   --user-id=<確認したuser-id> --confirm=<同じuser-id>
 ```
 
-実行後、`after` の `counts` がすべて0件であることを確認する。0件でない場合は
+実行後、`after` の `counts` がすべて0件であることを確認する。`after` の子テーブル
+（`location_samples` / `transport_segments` / `mood_responses` など）は、削除**前**に取得した
+セッションID・JourneyIDで数え直しているため、カスケード漏れで行が残っていれば0件にならない。0件でない場合は
 スクリプトがエラーで終了するので、カスケード設定に漏れがないか確認する
 （特に、P1/P2で追加した新しいテーブルがFKカスケードに乗っていないケースを疑う）。
 

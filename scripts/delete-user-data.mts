@@ -108,9 +108,26 @@ type DeletionSummary = {
   mood_responses: number;
 };
 
-async function summarizeUserData(db: SupabaseClient, userId: string): Promise<DeletionSummary> {
-  const sessionIds = await idsByUserId(db, "recording_sessions", userId);
-  const journeyIds = await idsByUserId(db, "journeys", userId);
+/** 子テーブルを数えるための親ID。削除後の確認でも削除前のIDを使う（下記summarizeUserData参照）。 */
+type DeletionScope = { sessionIds: string[]; journeyIds: string[] };
+
+async function collectDeletionScope(db: SupabaseClient, userId: string): Promise<DeletionScope> {
+  return {
+    sessionIds: await idsByUserId(db, "recording_sessions", userId),
+    journeyIds: await idsByUserId(db, "journeys", userId),
+  };
+}
+
+/**
+ * scopeは削除前に取得したID。削除後にIDを取り直すと親行が消えているため空になり、
+ * 子テーブル（location_samples・transport_segments・mood_responsesなど）が残っていても
+ * 常に0件と判定してしまう。削除前のIDで数え直すことで、カスケード漏れを検出できるようにする。
+ */
+async function summarizeUserData(
+  db: SupabaseClient,
+  userId: string,
+  { sessionIds, journeyIds }: DeletionScope,
+): Promise<DeletionSummary> {
 
   const [
     profiles,
@@ -182,7 +199,8 @@ async function main() {
     throw new Error(`user-id ${userId} はauth.usersに見つかりません。既に削除済みか、IDを確認してください。`);
   }
 
-  const before = await summarizeUserData(db, userId);
+  const scope = await collectDeletionScope(db, userId);
+  const before = await summarizeUserData(db, userId, scope);
   console.log(JSON.stringify({ phase: "before", userId, counts: before }, null, 2));
 
   const confirmed = values.confirm === userId;
@@ -197,7 +215,7 @@ async function main() {
   const { error: deleteError } = await db.auth.admin.deleteUser(userId);
   if (deleteError) throw deleteError;
 
-  const after = await summarizeUserData(db, userId);
+  const after = await summarizeUserData(db, userId, scope);
   console.log(JSON.stringify({ phase: "after", userId, counts: after }, null, 2));
 
   const remaining = Object.values(after).reduce((sum, count) => sum + count, 0);

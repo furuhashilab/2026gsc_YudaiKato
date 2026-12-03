@@ -564,7 +564,7 @@ export function JourneyRecorder({ extendedCollection }: Props) {
       {gpsStale && (
         <p className="error" role="alert">
           <strong>位置情報が{Math.round(GPS_STALE_WARNING_MS / 1_000)}秒以上届いていません。</strong>
-          画面を点けたままこのページを開いておき、屋外など空が見える場所で、端末の位置情報がオンになっているか確認してください。
+          画面を点けたままこのページを開いておき、端末の位置情報がオンになっているか確認してください。地下鉄やトンネルなどでは届かないことがあり、その場合はそのまま記録を続けて構いません。
         </p>
       )}
 
