@@ -13,11 +13,25 @@ type JourneyStatus = {
   locationSampleCount: number;
   gpsCoverage: GpsCoverage;
   listeningEventCount: number;
+  startUnknownCount: number;
+  musicSource: "listenbrainz" | "legacy";
   joinResultCount: number;
   hasJoinRun: boolean;
 };
 
 type ViewState = "loading" | "running" | "done" | "error";
+
+type RefetchResponse = {
+  fetchedAt: string;
+  savedCount: number;
+  inSessionCount: number;
+  startUnknownCount: number;
+};
+type RefetchState =
+  | { kind: "idle" }
+  | { kind: "running" }
+  | { kind: "done"; result: RefetchResponse }
+  | { kind: "error"; message: string };
 
 function formatDuration(milliseconds: number) {
   const totalMinutes = Math.floor(milliseconds / 60_000);
@@ -58,6 +72,54 @@ function GpsCoverageNotice({ coverage }: { coverage: GpsCoverage }) {
   );
 }
 
+function formatClockTime(iso: string) {
+  return new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** 再生履歴の取得元についての説明と「曲を再取得」ボタン。 */
+function MusicSourcePanel({
+  status,
+  refetchState,
+  onRefetch,
+}: {
+  status: JourneyStatus;
+  refetchState: RefetchState;
+  onRefetch: () => void;
+}) {
+  if (status.musicSource === "legacy") {
+    return (
+      <p className="summary">
+        この記録は、音楽履歴の取得元をListenBrainzに変更する前の同意で記録されたため、曲の取得・再取得は行いません。
+      </p>
+    );
+  }
+  return (
+    <section className="annotation-panel" aria-label="曲の取得">
+      <p className="notice">
+        ListenBrainzへの曲の反映には、再生から最大2時間程度かかります。記録した曲が足りない場合は、時間をおいてから「曲を再取得」を押してください。
+      </p>
+      {status.startUnknownCount > 0 && (
+        <p className="summary">
+          再生時間が取得できず開始時刻が分からない曲が{status.startUnknownCount}曲あります。これらの曲は地図上の位置とは結びつけていません。
+        </p>
+      )}
+      <div className="actions">
+        <button type="button" onClick={onRefetch} disabled={refetchState.kind === "running"}>
+          {refetchState.kind === "running" ? "再取得中…" : "曲を再取得"}
+        </button>
+      </div>
+      {refetchState.kind === "done" && (
+        <p className="summary">
+          {formatClockTime(refetchState.result.fetchedAt)}に取得しました（この記録の曲：{refetchState.result.inSessionCount}曲、うち今回新たに追加：{refetchState.result.savedCount}曲）。
+        </p>
+      )}
+      {refetchState.kind === "error" && (
+        <p className="error" role="alert"><strong>エラー:</strong> {refetchState.message}</p>
+      )}
+    </section>
+  );
+}
+
 async function requestJson<T>(url: string, options?: { method?: string }): Promise<T> {
   const response = await fetch(url, { method: options?.method ?? "GET", cache: "no-store" });
   const data: unknown = await response.json().catch(() => null);
@@ -81,9 +143,25 @@ export function JourneyResultView({ journeyId }: Props) {
   const [status, setStatus] = useState<JourneyStatus | null>(null);
   const [viewState, setViewState] = useState<ViewState>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [refetchState, setRefetchState] = useState<RefetchState>({ kind: "idle" });
+  /** 再取得のたびに増やし、曲ごとの気分の一覧を読み直させる。 */
+  const [annotationsVersion, setAnnotationsVersion] = useState(0);
 
-  // GPS flush→セッション終了→Scrobble取得→結合の一連の処理を実行する。
-  // どのステップも再実行して安全なため（終了済みセッションは無害、Scrobbleはupsert、結合は新しいjoin_runを作るだけ）、
+  // 「曲を再取得」：ListenBrainzから取り込み直して再結合する（反映の遅れで後から追加された曲を拾う）。
+  const refetchListens = useCallback(async () => {
+    setRefetchState({ kind: "running" });
+    try {
+      const result = await requestJson<RefetchResponse>(`/api/journeys/${journeyId}/refetch-listens`, { method: "POST" });
+      setStatus(await fetchStatus(journeyId));
+      setAnnotationsVersion((version) => version + 1);
+      setRefetchState({ kind: "done", result });
+    } catch (cause) {
+      setRefetchState({ kind: "error", message: cause instanceof Error ? cause.message : "再取得に失敗しました。" });
+    }
+  }, [journeyId]);
+
+  // GPS flush→セッション終了→再生履歴の取得（ListenBrainz）→結合の一連の処理を実行する。
+  // どのステップも再実行して安全なため（終了済みセッションは無害、再生履歴は重複せず追加、結合は新しいjoin_runを作るだけ）、
   // 初回の自動実行にも「復旧」ボタンからの再試行にも同じ関数を使える。
   const runPendingSteps = useCallback(async () => {
     setViewState("running");
@@ -101,7 +179,8 @@ export function JourneyResultView({ journeyId }: Props) {
         }
       }
 
-      await requestJson(`/api/recording-sessions/${current.recordingSession.id}/scrobbles`, { method: "POST" });
+      // v3より前の同意で記録したセッションでは取り込まずskippedが返る（結合はそのまま続ける）。
+      await requestJson(`/api/recording-sessions/${current.recordingSession.id}/listens`, { method: "POST" });
       await requestJson(`/api/journeys/${journeyId}/join`, { method: "POST" });
 
       const finalStatus = await fetchStatus(journeyId);
@@ -147,7 +226,7 @@ export function JourneyResultView({ journeyId }: Props) {
   }
 
   if (viewState === "running") {
-    return <p className="notice">GPSログとLast.fmの再生履歴を結合しています…</p>;
+    return <p className="notice">GPSログと音楽の再生履歴を結合しています…</p>;
   }
 
   if (viewState === "error") {
@@ -175,7 +254,7 @@ export function JourneyResultView({ journeyId }: Props) {
               `（1分あたり${status.gpsCoverage.samplesPerMinute.toFixed(1)}件）`}
           </span>
         </div>
-        <div><strong>Scrobble取得件数</strong><span>{status?.listeningEventCount ?? 0}件</span></div>
+        <div><strong>曲数</strong><span>{status?.listeningEventCount ?? 0}曲</span></div>
         <div><strong>結合件数</strong><span>{status?.joinResultCount ?? 0}件</span></div>
       </section>
 
@@ -184,7 +263,11 @@ export function JourneyResultView({ journeyId }: Props) {
         <a href="/journey/record">もう一度記録する</a>
       </div>
 
-      <JourneyAnnotationsPanel journeyId={journeyId} />
+      {status && (
+        <MusicSourcePanel status={status} refetchState={refetchState} onRefetch={() => void refetchListens()} />
+      )}
+
+      <JourneyAnnotationsPanel key={annotationsVersion} journeyId={journeyId} />
     </>
   );
 }

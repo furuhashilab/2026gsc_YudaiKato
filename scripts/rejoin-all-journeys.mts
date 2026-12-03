@@ -4,11 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-  createJoinRunWithResults,
-  DEFAULT_JOIN_ALGORITHM_CONFIG,
-  DEFAULT_JOIN_ALGORITHM_VERSION,
-} from "../src/lib/join-runs/index.ts";
+import { createJoinRunWithResults } from "../src/lib/join-runs/index.ts";
 import { listConfirmedListeningEventsWithTrack } from "../src/lib/listening-events/index.ts";
 import type { ListeningEventWithTrack } from "../src/lib/listening-events/index.ts";
 import { listLocationSamplesBySession } from "../src/lib/location-samples/index.ts";
@@ -27,7 +23,20 @@ import type {
  * 比較のため、同じ入力スナップショットから「v0.1相当（recorded_atのみ使用）」も
  * メモリ上でのみ再計算し、DBには書き込まない。実際のv0.1 join_runの再現ではなく、
  * 「この修正が無かったら今日の時点でどう結合されていたか」を同一データで比較する。
+ *
+ * 注意（2026-12-04）：このスクリプトはv0.2への移行の記録として残している。現行の結合は
+ * v0.3（ListenBrainzの再生終了時刻を使う）であり、ここでの再計算は終了時刻を使わないv0.2の規則のため、
+ * 書き込むjoin_runのバージョンはv0.2に固定する。現行アルゴリズムで再結合する場合は
+ * 結果画面の「曲を再取得」または POST /api/journeys/[id]/join を使う。
  */
+
+/** このスクリプトが書き込むjoin_runのバージョン（現行のDEFAULT_JOIN_ALGORITHM_VERSIONとは独立）。 */
+const SCRIPT_JOIN_ALGORITHM_VERSION = "v0.2";
+const SCRIPT_JOIN_ALGORITHM_CONFIG = {
+  maxGapMs: 30_000,
+  representativeMethod: "nearest_midpoint",
+  intervalRule: "half-open",
+};
 
 function requireEnv(env: Record<string, string>, name: string): string {
   const value = env[name];
@@ -165,8 +174,8 @@ async function main() {
           db,
           {
             journeyId: journey.id,
-            algorithmVersion: DEFAULT_JOIN_ALGORITHM_VERSION,
-            algorithmConfig: DEFAULT_JOIN_ALGORITHM_CONFIG,
+            algorithmVersion: SCRIPT_JOIN_ALGORITHM_VERSION,
+            algorithmConfig: SCRIPT_JOIN_ALGORITHM_CONFIG,
           },
           resultsV2.map((result) => ({
             listeningEventId: result.eventId,

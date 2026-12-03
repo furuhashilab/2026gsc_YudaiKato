@@ -1,2 +1,7 @@
-export { getMusicAccount, upsertLastFmUsername } from "./music-accounts.ts";
+export {
+  getListenBrainzAccount,
+  getMusicAccount,
+  upsertLastFmUsername,
+  upsertListenBrainzUsername,
+} from "./music-accounts.ts";
 export type { MusicAccount, MusicAccountProvider } from "./types.ts";

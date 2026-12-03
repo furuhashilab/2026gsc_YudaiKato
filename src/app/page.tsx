@@ -8,7 +8,7 @@ export default function Home() {
       <nav className="primary-links" aria-label="Journey記録">
         <Link href="/journey/record">Journeyを記録する</Link>
         <Link href="/journey">Journey一覧</Link>
-        <Link href="/settings/music">Last.fm設定</Link>
+        <Link href="/settings/music">音楽サービス連携（ListenBrainz）</Link>
       </nav>
       <nav className="dev-links" aria-label="技術検証ページ">
         <Link href="/dev/lastfm-test">Last.fm取得検証</Link>

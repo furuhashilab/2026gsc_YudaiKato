@@ -81,7 +81,7 @@ function buildGpsTrack(samples: LocationSample[]): GpsTrackFeatureCollection {
 
 /** 曲区間[event.startedAt, joinResult.estimatedEndedAt)に含まれる位置サンプルからFeatureを組み立てる。 */
 function buildSegmentFeature(
-  joinResult: JoinResult,
+  joinResult: JoinResult & { estimatedEndedAt: string },
   event: ListeningEventWithTrack,
   samplesInRange: LocationSample[],
 ): SegmentFeature {
@@ -140,10 +140,12 @@ export async function GET(
 
     const segments = joinResults.flatMap((joinResult) => {
       const event = eventsById.get(joinResult.listeningEventId);
-      if (!event) return [];
+      // 開始時刻が不明な曲（end_method = unknown）は区間を持たないため地図には出さない。
+      if (!event || joinResult.estimatedEndedAt === null) return [];
+      const placedResult = { ...joinResult, estimatedEndedAt: joinResult.estimatedEndedAt };
 
       const startedAtMs = new Date(event.startedAt).getTime();
-      const estimatedEndedAtMs = new Date(joinResult.estimatedEndedAt).getTime();
+      const estimatedEndedAtMs = new Date(placedResult.estimatedEndedAt).getTime();
       const samplesInRange = locationSamples.filter((sample) => {
         const recordedAtMs = new Date(sample.recordedAt).getTime();
         return recordedAtMs >= startedAtMs && recordedAtMs < estimatedEndedAtMs;
@@ -154,9 +156,9 @@ export async function GET(
         trackName: event.trackName,
         artistName: event.artistName,
         startedAt: event.startedAt,
-        estimatedEndedAt: joinResult.estimatedEndedAt,
+        estimatedEndedAt: placedResult.estimatedEndedAt,
         matchStatus: joinResult.matchStatus,
-        geoJson: buildSegmentFeature(joinResult, event, samplesInRange),
+        geoJson: buildSegmentFeature(placedResult, event, samplesInRange),
       }];
     });
 

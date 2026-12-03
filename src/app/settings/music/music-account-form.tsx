@@ -23,7 +23,7 @@ export function MusicAccountForm({ initialUsername }: Props) {
         const response = await fetch("/api/music-accounts", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lastfmUsername: username }),
+          body: JSON.stringify({ listenbrainzUsername: username }),
         });
         const data: unknown = await response.json().catch(() => null);
         if (!response.ok) {
@@ -47,7 +47,7 @@ export function MusicAccountForm({ initialUsername }: Props) {
     <>
       <form onSubmit={(event) => void handleSubmit(event)}>
         <label>
-          Last.fmユーザー名
+          ListenBrainzユーザー名
           <input
             type="text"
             value={username}

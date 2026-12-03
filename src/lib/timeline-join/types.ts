@@ -6,7 +6,12 @@ export type TimelineScrobble = {
   playedAt: string;
   playedAtUnixMs: number;
   durationMs: number | null;
-  source: "fixture" | "lastfm";
+  /**
+   * 取得元が示す再生終了時刻（v0.3）。ListenBrainzのように終了時刻が分かる場合だけ指定する。
+   * 省略・nullの場合は従来（v0.2）の規則で終了時刻を推定する。
+   */
+  endedAtUnixMs?: number | null;
+  source: "fixture" | "lastfm" | "listenbrainz";
 };
 
 export type TimelineLocationSample = {
@@ -25,7 +30,9 @@ export type TimelineEndMethod =
   | "duration"
   | "next_track"
   | "duration_and_next_track"
-  | "fallback";
+  | "fallback"
+  | "source_end"
+  | "source_end_and_next_track";
 
 export type TimelineLocationMatchMethod =
   | "inside_segment_midpoint"
@@ -39,7 +46,8 @@ export type TimelineJoinWarning =
   | "no_sample_inside_segment"
   | "nearest_sample_outside_segment"
   | "location_sample_not_found"
-  | "low_location_accuracy";
+  | "low_location_accuracy"
+  | "start_time_unknown";
 
 export type TimelineJoinConfig = {
   durationToleranceMs: number;

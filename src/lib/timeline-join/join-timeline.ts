@@ -47,6 +47,19 @@ function estimateEnd(
   config: TimelineJoinConfig,
 ): EndEstimate {
   const startedAtUnixMs = scrobble.playedAtUnixMs;
+
+  // v0.3: 取得元の終了時刻があれば [開始, min(終了, 次の曲の開始)) とする。
+  const sourceEndUnixMs = scrobble.endedAtUnixMs;
+  if (
+    sourceEndUnixMs !== null && sourceEndUnixMs !== undefined
+    && isRepresentableTimestamp(sourceEndUnixMs) && sourceEndUnixMs >= startedAtUnixMs
+  ) {
+    if (nextScrobble && nextScrobble.playedAtUnixMs < sourceEndUnixMs) {
+      return { endedAtUnixMs: nextScrobble.playedAtUnixMs, method: "source_end_and_next_track", warnings: [] };
+    }
+    return { endedAtUnixMs: sourceEndUnixMs, method: "source_end", warnings: [] };
+  }
+
   const hasDuration = scrobble.durationMs !== null
     && Number.isFinite(scrobble.durationMs)
     && scrobble.durationMs > 0;

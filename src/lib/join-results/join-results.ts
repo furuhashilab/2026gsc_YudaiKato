@@ -1,12 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type {
-  TimelineEndMethod,
-  TimelineJoinStatus,
-  TimelineJoinWarning,
-} from "@/lib/timeline-join";
+import type { TimelineJoinStatus, TimelineJoinWarning } from "@/lib/timeline-join";
 
-import type { CreateJoinResultInput, JoinResult } from "./types.ts";
+import type { CreateJoinResultInput, JoinResult, JoinResultEndMethod } from "./types.ts";
 
 type JoinResultRow = {
   id: string;
@@ -14,8 +10,8 @@ type JoinResultRow = {
   join_run_id: string;
   listening_event_id: string;
   representative_location_id: string | null;
-  estimated_ended_at: string;
-  end_method: TimelineEndMethod;
+  estimated_ended_at: string | null;
+  end_method: JoinResultEndMethod;
   match_status: TimelineJoinStatus;
   location_sample_count: number;
   warnings: TimelineJoinWarning[] | null;

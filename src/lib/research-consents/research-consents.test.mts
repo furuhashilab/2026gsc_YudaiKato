@@ -145,3 +145,14 @@ test("extended data collection (mood/transport/weather) is enabled only when the
   assert.equal(isExtendedDataCollectionEnabled("v1"), false);
   assert.equal(isExtendedDataCollectionEnabled("v2"), true);
 });
+
+test("v3: P1 features stay enabled from v2 onward, ListenBrainz ingestion only from v3", async () => {
+  const types = await import("./types.ts");
+  assert.deepEqual([...types.ALLOWED_CONSENT_VERSIONS], ["v1", "v2", "v3"]);
+  assert.equal(types.isExtendedDataCollectionEnabled("v3"), true);
+  assert.equal(types.isListenBrainzSourceEnabled("v1"), false);
+  assert.equal(types.isListenBrainzSourceEnabled("v2"), false);
+  assert.equal(types.isListenBrainzSourceEnabled("v3"), true);
+  assert.equal(types.isConsentVersionAtLeast("v3", "v2"), true);
+  assert.equal(types.isConsentVersionAtLeast("v2", "v3"), false);
+});

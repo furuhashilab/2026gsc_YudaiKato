@@ -12,6 +12,8 @@ type ListeningEventRow = {
   track_id: string;
   external_event_key: string;
   started_at: string;
+  ended_at: string | null;
+  start_time_method: ListeningEvent["startTimeMethod"];
   source: ListeningEvent["source"];
   status: ListeningEvent["status"];
   raw_payload: Record<string, unknown> | null;
@@ -29,6 +31,8 @@ function mapRow(row: ListeningEventRow): ListeningEvent {
     trackId: row.track_id,
     externalEventKey: row.external_event_key,
     startedAt: row.started_at,
+    endedAt: row.ended_at,
+    startTimeMethod: row.start_time_method,
     source: row.source,
     status: row.status,
     rawPayload: row.raw_payload,
@@ -63,6 +67,9 @@ export async function createListeningEvents(
         track_id: input.trackId,
         external_event_key: input.externalEventKey,
         started_at: input.startedAt,
+        ended_at: input.endedAt ?? null,
+        start_time_method: input.startTimeMethod ?? "source_start",
+        source: input.source ?? "lastfm_scrobble",
         raw_payload: input.rawPayload ?? null,
       })),
       { onConflict: "external_event_key", ignoreDuplicates: true },

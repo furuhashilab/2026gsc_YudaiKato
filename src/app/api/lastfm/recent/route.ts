@@ -51,7 +51,7 @@ export async function GET() {
   let username: string;
   try {
     const musicAccount = await getMusicAccount(db, user.id);
-    if (!musicAccount) {
+    if (!musicAccount?.lastfmUsername) {
       return NextResponse.json(
         { error: "Last.fmユーザー名が登録されていません。/settings/music から登録してください。" },
         { status: 409 },
