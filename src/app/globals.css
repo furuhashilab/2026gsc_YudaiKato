@@ -168,3 +168,4 @@ th { background: #eef1f5; }
 .transport-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .transport-row { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; padding: 10px; background: white; border: 1px solid #dde1e7; border-radius: 8px; }
 .transport-row .legend-swatch { align-self: center; width: 8px; height: 32px; }
+.weather-attribution { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: #526071; font-size: 13px; }

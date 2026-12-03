@@ -69,6 +69,9 @@ export async function GET(
         trackName: event.trackName,
         artistName: event.artistName,
         startedAt: event.startedAt,
+        // unknown_start の曲は startedAt が仮置き（＝再生終了）なので、画面では開始時刻として扱わない。
+        startTimeKnown: event.startTimeMethod !== "unknown_start",
+        endedAt: event.endedAt,
         estimatedEndedAt: estimatedEndByEvent.get(event.id) ?? null,
       })),
       moods: moods.map((mood) => ({

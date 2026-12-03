@@ -5,7 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 import type { MoodTiming } from "@/lib/mood-responses";
 import { TRANSPORT_MODE_LABELS } from "@/lib/transport-segments";
 
-import { fetchJourneyAnnotations, formatClock, requestJson, saveMood } from "../../annotations-client.ts";
+import {
+  fetchJourneyAnnotations,
+  formatClock,
+  formatTrackTime,
+  requestJson,
+  saveMood,
+} from "../../annotations-client.ts";
 import type { JourneyAnnotations } from "../../annotations-client.ts";
 import { MoodPicker } from "../../mood-picker.tsx";
 import type { MoodValue } from "../../mood-picker.tsx";
@@ -130,7 +136,17 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
           <li>記録開始時：{describeWeather(data.weather.find((row) => row.timing === "start"))}</li>
           <li>記録終了時：{describeWeather(data.weather.find((row) => row.timing === "end"))}</li>
         </ul>
-        <p className="summary">天気はOpenWeatherの「現在の天気」を、約1km単位に丸めた位置で記録時に取得しています。</p>
+        <p className="summary">
+          天気はOpenWeatherの「現在の天気」を、約1km単位に丸めた位置で記録時に取得しています。
+        </p>
+        {/* OpenWeatherの無料プラン（ODbL）で必須の出典表示（https://openweathermap.org/faq）。 */}
+        <p className="weather-attribution">
+          Weather data provided by{" "}
+          <a href="https://openweathermap.org/" target="_blank" rel="noopener noreferrer">
+            OpenWeather
+          </a>
+          {" "}(https://openweathermap.org/)
+        </p>
       </section>
 
       <section className="annotation-panel" aria-label="移動手段">
@@ -164,7 +180,7 @@ export function JourneyAnnotationsPanel({ journeyId }: Props) {
               return (
                 <li key={track.listeningEventId}>
                   <div className="song-mood-heading">
-                    <span className="song-time">{formatClock(track.startedAt)}</span>
+                    <span className="song-time">{formatTrackTime(track)}</span>
                     <strong>{track.trackName}</strong>
                     <span className="summary">{track.artistName}</span>
                   </div>

@@ -298,7 +298,7 @@ TODO（加藤確認）：上記の集計値は、コード中のコメントか�
 
 ゼミ論と同じく、記録時に「現在の天気」を取得する方式（記録時取得）とした。過去の日時の天気を後から取得する方法は使っていない。
 
-- **取得元**：OpenWeatherの現在の天気API（Current Weather Data 2.5）。取得元と製品を`provider`（`openweather-current-2.5`）として保存する。
+- **取得元**：OpenWeatherの現在の天気API（Current Weather Data 2.5）。取得元と製品を`provider`（`openweather-current-2.5`）として保存する。無料プランのデータはODbL（Open Database License）で提供され、出典表示が必須である（「データ出典」を参照）。結果画面の天気の欄に出典を表示している。
 - **取得の時点**
   - 記録開始時：最初の位置サンプルがサーバーに保存された直後に、そのサンプルの座標で取得する。
   - 記録終了時：記録終了の直後に、最後の位置サンプルの座標で取得する。
@@ -316,7 +316,7 @@ TODO（加藤確認）：上記の集計値は、コード中のコメントか�
 - 天気の取得に失敗しても、記録の開始・終了やJourneyの作成は止めない。
 - 天気の取得は、v2以降の同意で記録したセッションに限って行う。
 
-TODO（加藤確認）：観測時刻（`dt`）と位置サンプルの測位時刻の差の扱い（分析でどの程度の差まで許容するか）。
+**観測時刻と測位時刻の差の扱い**：観測時刻（`dt`）と、使った位置サンプルの測位時刻（`location_sampled_at`）の差の分布を記録・報告し、差が60分を超えるものは参考値として扱う。実データを見て最終決定する。
 
 ## 2.10 データ管理
 
@@ -1055,11 +1055,19 @@ pnpm build
 
 ---
 
+# データ出典
+
+- **天気**：Weather data provided by [OpenWeather](https://openweathermap.org/)（https://openweathermap.org/）。OpenWeatherの無料プランのデータは[Open Database License（ODbL）](https://opendatacommons.org/licenses/odbl/)に基づいて提供される。OpenWeatherのFAQ（[Licensing and attribution](https://openweathermap.org/faq)）では、出典の一文、OpenWeatherのサイトへのリンク、OpenWeatherのロゴの表示が求められている。
+
+---
+
 # 参考資料
 
 - [古橋研究室 卒論・ゼミ論ルール](https://github.com/furuhashilab/README/issues/5)
 - [2025年度ゼミ論リポジトリ](https://github.com/furuhashilab/2025gsc_YudaiKato)
 - [Last.fm API](https://www.last.fm/api)
+- [ListenBrainz API](https://listenbrainz.readthedocs.io/en/latest/users/api/core.html)
+- [OpenWeather Current Weather Data](https://openweathermap.org/current)
 - [MusicBrainz API](https://musicbrainz.org/doc/MusicBrainz_API)
 - [OpenStreetMap](https://www.openstreetmap.org/)
 - [MapLibre GL JS](https://maplibre.org/maplibre-gl-js/docs/)
