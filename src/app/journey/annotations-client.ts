@@ -33,6 +33,16 @@ export type JourneyAnnotations = {
     endedAt: string | null;
     source: TransportSegmentSource;
   }[];
+  weather: {
+    timing: "start" | "end";
+    status: "ok" | "failed" | "no_location";
+    dt: string | null;
+    weatherMain: string | null;
+    weatherDescription: string | null;
+    tempC: number | null;
+    rain1hMm: number | null;
+    errorCode: string | null;
+  }[];
   gpsPoints: { t: string; lon: number; lat: number }[];
 };
 

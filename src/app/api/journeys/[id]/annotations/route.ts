@@ -10,6 +10,7 @@ import { listMoodResponses } from "@/lib/mood-responses";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
 import { listActiveTransportSegments } from "@/lib/transport-segments";
+import { listWeatherObservations } from "@/lib/weather";
 
 /**
  * 結果画面・移動手段の修正画面で使う、本人申告データ（気分・移動手段）と曲一覧。
@@ -40,12 +41,13 @@ export async function GET(
     }
 
     const extendedCollection = await isExtendedCollectionSession(db, session);
-    const [listeningEvents, latestJoinRun, moods, transportSegments, locationSamples] = await Promise.all([
+    const [listeningEvents, latestJoinRun, moods, transportSegments, locationSamples, weather] = await Promise.all([
       listConfirmedListeningEventsWithTrack(db, session.id),
       getLatestJoinRunByJourney(db, journey.id),
       extendedCollection ? listMoodResponses(db, session.id) : Promise.resolve([]),
       extendedCollection ? listActiveTransportSegments(db, session.id) : Promise.resolve([]),
       includeGps ? listLocationSamplesBySession(db, session.id) : Promise.resolve([]),
+      extendedCollection ? listWeatherObservations(db, session.id) : Promise.resolve([]),
     ]);
     const joinResults = latestJoinRun ? await listJoinResultsByJoinRunId(db, latestJoinRun.id) : [];
     const estimatedEndByEvent = new Map(
@@ -82,6 +84,16 @@ export async function GET(
         startedAt: segment.startedAt,
         endedAt: segment.endedAt,
         source: segment.source,
+      })),
+      weather: weather.map((observation) => ({
+        timing: observation.timing,
+        status: observation.status,
+        dt: observation.dt,
+        weatherMain: observation.weatherMain,
+        weatherDescription: observation.weatherDescription,
+        tempC: observation.tempC,
+        rain1hMm: observation.rain1hMm,
+        errorCode: observation.errorCode,
       })),
       gpsPoints: locationSamples.map((sample) => ({
         t: sample.geolocationRecordedAt ?? sample.recordedAt,

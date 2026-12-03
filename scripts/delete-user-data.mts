@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
  * auth.admin.deleteUser()でauth.usersの行を削除すると、public.profiles(ON DELETE CASCADE)
  * を起点に、既存のFK設計がmusic_accounts/recording_sessions/journeys/consent_events まで
  * カスケード削除する。recording_sessionsの削除はさらにlocation_samples/listening_events/
- * journeys/transport_segments/mood_responsesへ、journeysの削除はjoin_runs/join_resultsへと連鎖する。個別テーブルを手動でDELETE
+ * journeys/transport_segments/mood_responses/weather_observationsへ、journeysの削除はjoin_runs/join_resultsへと連鎖する。個別テーブルを手動でDELETE
  * する実装にしない（順序ミス・削除漏れのリスクを避けるため、既存のFKカスケードだけに頼る）。
  *
  * 削除しないもの: tracks / track_external_ids は共有カタログであり、このユーザー以外の
@@ -106,6 +106,7 @@ type DeletionSummary = {
   consent_events: number;
   transport_segments: number;
   mood_responses: number;
+  weather_observations: number;
 };
 
 /** 子テーブルを数えるための親ID。削除後の確認でも削除前のIDを使う（下記summarizeUserData参照）。 */
@@ -141,6 +142,7 @@ async function summarizeUserData(
     consentEvents,
     transportSegments,
     moodResponses,
+    weatherObservations,
   ] = await Promise.all([
     countByColumn(db, "profiles", "id", userId),
     countByColumn(db, "music_accounts", "user_id", userId),
@@ -153,6 +155,7 @@ async function summarizeUserData(
     countByColumn(db, "consent_events", "user_id", userId),
     countWhere(db, "transport_segments", "session_id", sessionIds),
     countWhere(db, "mood_responses", "session_id", sessionIds),
+    countWhere(db, "weather_observations", "session_id", sessionIds),
   ]);
 
   return {
@@ -167,6 +170,7 @@ async function summarizeUserData(
     consent_events: consentEvents,
     transport_segments: transportSegments,
     mood_responses: moodResponses,
+    weather_observations: weatherObservations,
   };
 }
 
