@@ -996,9 +996,9 @@ Journeyの移動経路と曲区間を地図上で確認できる検証ページ`
 
 | URL | 内容 |
 | --- | --- |
-| `/dev/lastfm-test` | Last.fmの再生中情報・確定Scrobble取得検証 |
+| `/dev/lastfm-test` | Last.fmの再生中情報・確定Scrobble取得検証。**Last.fm APIのPro必須化（2026年12月1日）により現在は動作しない** |
 | `/dev/location-test` | Geolocation APIによる連続位置取得検証 |
-| `/dev/timeline-join-test` | Scrobbleと位置ログの時刻結合検証 |
+| `/dev/timeline-join-test` | Scrobbleと位置ログの時刻結合検証。Fixtureモードは動作する。**Live Last.fmモードは、Last.fm APIのPro必須化（2026年12月1日）により現在は動作しない** |
 | `/dev/journey-recorder` | 記録開始・終了のワンタップ操作で、GPS保存・Scrobble取得・Journey作成・結合処理までを一気通貫で実行するフィールド検証用UI |
 | `/dev/journey-map/[id]` | MapLibre GL JS（OpenFreeMapベクタータイル）によるGPSトラック・曲区間の地図表示。曲区間はクリック・ホバーでPopup表示、一覧テーブルも併設 |
 | `/auth` | Supabase Authによるサインアップ・サインイン |
