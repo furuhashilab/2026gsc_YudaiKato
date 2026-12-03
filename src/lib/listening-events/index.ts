@@ -6,5 +6,7 @@ export {
 export type {
   CreateListeningEventInput,
   ListeningEvent,
+  ListeningEventSource,
   ListeningEventWithTrack,
+  StartTimeMethod,
 } from "./types.ts";

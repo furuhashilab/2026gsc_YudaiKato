@@ -17,5 +17,8 @@ export {
   CURRENT_RESEARCH_CONSENT_VERSION,
   EXTENDED_COLLECTION_CONSENT_VERSION,
   isAllowedConsentVersion,
+  isConsentVersionAtLeast,
   isExtendedDataCollectionEnabled,
+  isListenBrainzSourceEnabled,
+  LISTENBRAINZ_CONSENT_VERSION,
 } from "./types.ts";

@@ -19,7 +19,7 @@ const PHASE_LABEL: Record<Phase, string> = {
   idle: "未記録",
   recording: "記録中",
   ending: "GPSログを送信中",
-  fetching_scrobbles: "Last.fmのScrobbleを取得中",
+  fetching_scrobbles: "ListenBrainzの再生履歴を取得中",
   creating_journey: "Journeyを作成中",
   joining: "位置情報と再生履歴を結合中",
   done: "完了",
@@ -329,10 +329,15 @@ export default function JourneyRecorderPage() {
       await requestJson(`/api/recording-sessions/${sid}`, { method: "PATCH" });
 
       setPhase("fetching_scrobbles");
-      const scrobbleResult = await requestJson<ScrobbleResponse>(
-        `/api/recording-sessions/${sid}/scrobbles`,
+      // v3より前の同意で記録したセッションでは取り込まず { skipped: true } が返る。
+      const listensResult = await requestJson<{ skipped?: boolean; fetchedCount?: number; savedCount?: number }>(
+        `/api/recording-sessions/${sid}/listens`,
         { method: "POST" },
       );
+      const scrobbleResult: ScrobbleResponse = {
+        fetchedCount: listensResult.fetchedCount ?? 0,
+        savedCount: listensResult.savedCount ?? 0,
+      };
 
       setPhase("creating_journey");
       const { journey } = await requestJson<JourneyResponse>("/api/journeys", {
@@ -421,7 +426,7 @@ export default function JourneyRecorderPage() {
         <section>
           <h2>結果</h2>
           <div className="status-grid">
-            <div><strong>取得Scrobble数</strong><span>{result.fetchedCount}件</span></div>
+            <div><strong>取得した再生数</strong><span>{result.fetchedCount}件</span></div>
             <div><strong>保存Scrobble数</strong><span>{result.savedCount}件</span></div>
             <div><strong>結合対象イベント数</strong><span>{result.listeningEventCount}件</span></div>
             <div><strong>結合対象GPS数</strong><span>{result.locationSampleCount}件</span></div>

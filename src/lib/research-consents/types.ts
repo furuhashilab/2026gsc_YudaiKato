@@ -3,7 +3,7 @@
  * 課していない（将来のバージョン追加にMigrationを要さないため）ので、挿入前の
  * 検証はアプリ側のこの許可リストで行う。
  */
-export const ALLOWED_CONSENT_VERSIONS = ["v1", "v2"] as const;
+export const ALLOWED_CONSENT_VERSIONS = ["v1", "v2", "v3"] as const;
 export type ConsentVersion = (typeof ALLOWED_CONSENT_VERSIONS)[number];
 
 export function isAllowedConsentVersion(value: string): value is ConsentVersion {
@@ -32,18 +32,38 @@ function resolveCurrentConsentVersion(): ConsentVersion {
 
 export const CURRENT_RESEARCH_CONSENT_VERSION: ConsentVersion = resolveCurrentConsentVersion();
 
+/**
+ * 同意バージョンの新旧比較。後の版は前の版の説明内容をすべて含む前提
+ * （v2 = v1 + 気分・移動手段・天気、v3 = v2 + 音楽履歴の取得元をListenBrainzに変更）。
+ */
+export function isConsentVersionAtLeast(version: ConsentVersion, minimum: ConsentVersion): boolean {
+  return ALLOWED_CONSENT_VERSIONS.indexOf(version) >= ALLOWED_CONSENT_VERSIONS.indexOf(minimum);
+}
+
 /** 気分・移動手段（P1）・天気（P2）の収集を説明している最初の同意バージョン。 */
 export const EXTENDED_COLLECTION_CONSENT_VERSION: ConsentVersion = "v2";
 
 /**
- * 気分・移動手段などの追加データ収集を有効にするか。P1/P2はv2同意の有効化
- * （RESEARCH_CONSENT_VERSION=v2）と同時にリリースするため、それまではUIもAPIも閉じておく。
- * セッション単位の判定（そのセッションがv2同意で記録されたか）は別途行う。
+ * 気分・移動手段などの追加データ収集を有効にするか（v2以降）。
+ * セッション単位の判定（そのセッションがv2以降の同意で記録されたか）は別途行う。
  */
 export function isExtendedDataCollectionEnabled(
   currentVersion: ConsentVersion = CURRENT_RESEARCH_CONSENT_VERSION,
 ): boolean {
-  return currentVersion === EXTENDED_COLLECTION_CONSENT_VERSION;
+  return isConsentVersionAtLeast(currentVersion, EXTENDED_COLLECTION_CONSENT_VERSION);
+}
+
+/**
+ * 音楽履歴の取得元をListenBrainz（公開API・再生履歴は公開される）と説明している最初の同意バージョン。
+ * これより前の同意で記録したセッションには、ListenBrainzから再生履歴を取り込まない。
+ */
+export const LISTENBRAINZ_CONSENT_VERSION: ConsentVersion = "v3";
+
+/** 現行の同意バージョンで、音楽履歴の取得元がListenBrainzか（v3以降）。 */
+export function isListenBrainzSourceEnabled(
+  currentVersion: ConsentVersion = CURRENT_RESEARCH_CONSENT_VERSION,
+): boolean {
+  return isConsentVersionAtLeast(currentVersion, LISTENBRAINZ_CONSENT_VERSION);
 }
 
 export type ConsentEventType = "granted" | "withdrawn";

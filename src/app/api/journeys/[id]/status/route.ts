@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { isListenBrainzSession } from "@/lib/extended-collection";
 import { assessGpsCoverage } from "@/lib/gps-coverage";
 import { getJourney } from "@/lib/journeys";
 import { getLatestJoinRunByJourney } from "@/lib/join-runs";
@@ -38,10 +39,11 @@ export async function GET(
       return NextResponse.json({ error: "Recording Sessionが見つかりません。" }, { status: 404 });
     }
 
-    const [locationSamples, listeningEvents, latestJoinRun] = await Promise.all([
+    const [locationSamples, listeningEvents, latestJoinRun, listenBrainzSession] = await Promise.all([
       listLocationSamplesBySession(db, journey.sessionId),
       listConfirmedListeningEventsWithTrack(db, journey.sessionId),
       getLatestJoinRunByJourney(db, journey.id),
+      isListenBrainzSession(db, recordingSession),
     ]);
     const joinResults = latestJoinRun ? await listJoinResultsByJoinRunId(db, latestJoinRun.id) : [];
     // 位置サンプルの測位時刻（端末時計）と揃えるため、記録時間も端末時刻を優先する。
@@ -62,6 +64,10 @@ export async function GET(
         endMs: bounds.endMs,
       }),
       listeningEventCount: listeningEvents.length,
+      startUnknownCount: listeningEvents.filter((event) => event.startTimeMethod === "unknown_start").length,
+      // listenbrainz: 同意v3以降の記録（ListenBrainzから取り込み・再取得できる）
+      // legacy: それより前の記録（Last.fmの終了により、新たな取り込みはしない）
+      musicSource: listenBrainzSession ? "listenbrainz" : "legacy",
       joinResultCount: joinResults.length,
       hasJoinRun: latestJoinRun !== null,
     });

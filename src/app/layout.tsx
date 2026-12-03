@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Music Walk Map | Last.fm validation",
-  description: "Last.fm の最近の視聴履歴を検証する開発用アプリ",
+  title: "Music Walk Map",
+  description: "移動と音楽聴取の関係を記録・可視化する研究用アプリ",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

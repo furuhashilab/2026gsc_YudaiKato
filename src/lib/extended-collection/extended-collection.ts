@@ -5,22 +5,48 @@ import type { RecordingSession } from "@/lib/recording-sessions";
 import {
   EXTENDED_COLLECTION_CONSENT_VERSION,
   getConsentEventById,
+  isConsentVersionAtLeast,
   isExtendedDataCollectionEnabled,
+  isListenBrainzSourceEnabled,
+  LISTENBRAINZ_CONSENT_VERSION,
 } from "@/lib/research-consents";
+import type { ConsentVersion } from "@/lib/research-consents";
+
+/** セッション作成時に有効だった同意（granted）のバージョン。スナップショットが無ければnull。 */
+async function getSessionConsentVersion(
+  client: SupabaseClient,
+  session: RecordingSession,
+): Promise<ConsentVersion | null> {
+  if (!session.consentEventId) return null;
+  const consentEvent = await getConsentEventById(client, session.consentEventId);
+  return consentEvent?.eventType === "granted" ? consentEvent.version : null;
+}
 
 /**
- * 気分・移動手段（P1）、天気（P2）などの追加データは、v2同意（これらの収集を説明した版）で
- * 記録されたセッションにだけ保存する。アプリ全体の有効化（RESEARCH_CONSENT_VERSION=v2）と
+ * 気分・移動手段（P1）、天気（P2）などの追加データは、v2以降の同意（これらの収集を説明した版）で
+ * 記録されたセッションにだけ保存する。アプリ全体の有効化（RESEARCH_CONSENT_VERSIONがv2以降）と
  * セッション単位の同意バージョンの両方を満たす場合のみtrue。
  */
 export async function isExtendedCollectionSession(
   client: SupabaseClient,
   session: RecordingSession,
 ): Promise<boolean> {
-  if (!isExtendedDataCollectionEnabled() || !session.consentEventId) return false;
-  const consentEvent = await getConsentEventById(client, session.consentEventId);
-  return consentEvent?.eventType === "granted" &&
-    consentEvent.version === EXTENDED_COLLECTION_CONSENT_VERSION;
+  if (!isExtendedDataCollectionEnabled()) return false;
+  const version = await getSessionConsentVersion(client, session);
+  return version !== null && isConsentVersionAtLeast(version, EXTENDED_COLLECTION_CONSENT_VERSION);
+}
+
+/**
+ * ListenBrainzから再生履歴を取り込んでよいセッションか。音楽履歴の取得元をListenBrainzと
+ * 説明し、その再生履歴が公開されることを明記したv3以降の同意で記録されたセッションに限る。
+ */
+export async function isListenBrainzSession(
+  client: SupabaseClient,
+  session: RecordingSession,
+): Promise<boolean> {
+  if (!isListenBrainzSourceEnabled()) return false;
+  const version = await getSessionConsentVersion(client, session);
+  return version !== null && isConsentVersionAtLeast(version, LISTENBRAINZ_CONSENT_VERSION);
 }
 
 export type ExtendedCollectionSessionAccess =
@@ -44,7 +70,7 @@ export async function loadExtendedCollectionSession(
     return {
       ok: false,
       status: 403,
-      error: "この記録は気分・移動手段の記録に対応した同意（v2）で開始されていません。",
+      error: "この記録は気分・移動手段の記録に対応した同意（v2以降）で開始されていません。",
     };
   }
   return { ok: true, session };
