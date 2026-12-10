@@ -428,8 +428,8 @@ Welcome → Sign in → Research Consent → Connect your music → Home。既�
 
 | 環境 | Supabase の接続先 | 確認方法 |
 |---|---|---|
-| Production（2026gsc-yudai-kato.vercel.app） | 研究データの本番プロジェクト（ref：jticvofgqqzxreuebgxe） | 公開されている JS に埋め込まれた NEXT_PUBLIC_SUPABASE_URL のサブドメイン |
-| ローカル（.env.local） | 本番と同じプロジェクト（ref：jticvofgqqzxreuebgxe） | .env.local の NEXT_PUBLIC_SUPABASE_URL のサブドメイン |
+| Production（2026gsc-yudai-kato.vercel.app） | 研究データの本番 DB | 公開されている JS に埋め込まれた NEXT_PUBLIC_SUPABASE_URL のプロジェクトを照合 |
+| ローカル（.env.local） | 本番と同じ DB | .env.local の NEXT_PUBLIC_SUPABASE_URL と Production のプロジェクトを照合 |
 | Preview | **未確認**（Vercel の認証で保護されており、外から読めない） | 本人が Vercel のダッシュボードで確認する |
 
 - **プレビューが本番と同じ DB の場合は、プレビューで記録を試さない**（研究データに検証用の記録が混ざるため）。Preview の接続先が確認できるまでは、同じ DB とみなして扱う。
