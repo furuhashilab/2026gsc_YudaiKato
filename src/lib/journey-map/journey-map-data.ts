@@ -1,5 +1,6 @@
 import { toTimelineLocationSample } from "../timeline-join/to-timeline-location-sample.ts";
 import type { LocationSampleForTimeline } from "../timeline-join/to-timeline-location-sample.ts";
+import { validateTimelineInputs } from "../timeline-join/validation.ts";
 
 /**
  * GET /api/journeys/[id]/map-data の地図表示用の組み立て（表示専用。研究データは変更しない）。
@@ -7,6 +8,7 @@ import type { LocationSampleForTimeline } from "../timeline-join/to-timeline-loc
  * 位置サンプルの時刻は、時刻結合（v0.2以降）と同じく toTimelineLocationSample が返す
  * 「測位時刻（geolocation_recorded_at）優先、無ければ recorded_at」を使う。
  * 結合と地図で同じ関数を使うことで、時刻基準が再びずれないようにしている。
+ * 入力の検証（不正な時刻・座標・精度、重複IDの除外）も、時刻結合と同じ validateTimelineInputs を使う。
  */
 
 /** GPSトラックを分割する間隔。連続する位置サンプルの時刻差がこれ以上なら別系列として扱う。 */
@@ -39,11 +41,21 @@ export function effectiveSampleTimeMs(sample: MapLocationSample): number {
 }
 
 /**
- * 時刻結合と同じ基準・同じ並び順（時刻、同時刻ならid）に並べる。
+ * 時刻結合が入力として受け付ける位置サンプルだけを返す（validateTimelineInputs と同じ規則・同じ関数）。
+ * 重複IDは配列上の位置で除外されるため、IDではなく変換後のオブジェクトで元のサンプルへ対応づける。
+ */
+export function filterValidMapSamples<T extends MapLocationSample>(samples: T[]): T[] {
+  const converted = samples.map((sample) => toTimelineLocationSample(sample));
+  const valid = new Set(validateTimelineInputs([], converted).validLocationSamples);
+  return samples.filter((_, index) => valid.has(converted[index]));
+}
+
+/**
+ * 検証を通ったサンプルを、時刻結合と同じ基準・同じ並び順（時刻、同時刻ならid）に並べる。
  * DBからはrecorded_at順で返るため、測位時刻で並べ直す必要がある。
  */
 function sortByEffectiveTime(samples: MapLocationSample[]): TimedSample[] {
-  return samples
+  return filterValidMapSamples(samples)
     .map((sample) => ({ sample, timeMs: effectiveSampleTimeMs(sample) }))
     .sort((left, right) => left.timeMs - right.timeMs || left.sample.id.localeCompare(right.sample.id));
 }
@@ -52,7 +64,7 @@ function toPosition(sample: MapLocationSample): GeoJsonPosition {
   return [sample.longitude, sample.latitude];
 }
 
-/** 時刻差がGPS_TRACK_GAP_MS以上の箇所で系列を分割し、2点未満しかない孤立系列は捨てる。 */
+/** 検証を通ったサンプルを、時刻差がGPS_TRACK_GAP_MS以上の箇所で系列を分割し、2点未満しかない孤立系列は捨てる。 */
 export function buildGpsTrack(samples: MapLocationSample[]): GpsTrackFeatureCollection {
   const runs: TimedSample[][] = [];
   for (const timed of sortByEffectiveTime(samples)) {
@@ -85,7 +97,7 @@ export function buildGpsTrack(samples: MapLocationSample[]): GpsTrackFeatureColl
 
 /**
  * 曲区間 [startedAtMs, endedAtMs)（半開区間。時刻結合と同じ）に含まれる位置サンプルを、
- * 時刻結合と同じ基準・並び順で返す。
+ * 時刻結合と同じ検証・基準・並び順で返す。
  */
 export function selectSamplesInSegment<T extends MapLocationSample>(
   samples: T[],

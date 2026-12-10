@@ -3,11 +3,13 @@ import test from "node:test";
 
 import { joinScrobblesWithLocations } from "../timeline-join/join-timeline.ts";
 import { toTimelineLocationSample } from "../timeline-join/to-timeline-location-sample.ts";
+import { validateTimelineInputs } from "../timeline-join/validation.ts";
 import type { TimelineScrobble } from "../timeline-join/types.ts";
 import {
   buildGpsTrack,
   buildSegmentGeometry,
   effectiveSampleTimeMs,
+  filterValidMapSamples,
   GPS_TRACK_GAP_MS,
   selectSamplesInSegment,
 } from "./journey-map-data.ts";
@@ -89,6 +91,13 @@ test("selectSamplesInSegment picks exactly the samples the time join assigns to 
     sample("s6", 119.5 * SEC, null),
     sample("s7", 121 * SEC, 119.8 * SEC),
     sample("s8", 150 * SEC, 150 * SEC),
+    // 結合の入力検証で除外されるサンプル（地図にも出ないこと）
+    { ...sample("bad-lat", 10 * SEC, 10 * SEC), latitude: 91 },
+    { ...sample("bad-acc", 70 * SEC, 70 * SEC), accuracyM: -1 },
+    { ...sample("bad-time", 0, null), recordedAt: "not-a-date" },
+    // 重複ID：結合と同じ1件だけが残ること（測位時刻が早い方）
+    sample("dup", 100 * SEC, 100 * SEC, 140),
+    sample("dup", 40 * SEC, 40 * SEC, 141),
   ];
   const scrobble = (id: string, startMs: number, endMs: number): TimelineScrobble => ({
     id,
@@ -108,9 +117,14 @@ test("selectSamplesInSegment picks exactly the samples the time join assigns to 
   for (const result of joined) {
     const selected = selectSamplesInSegment(samples, result.startedAtUnixMs, result.estimatedEndedAtUnixMs);
     assert.deepEqual(ids(selected), result.locationSamples.map((s) => s.id), `track ${result.eventId}`);
+    assert.deepEqual(
+      selected.map((s) => s.longitude),
+      result.locationSamples.map((s) => s.longitude),
+      `track ${result.eventId} (same duplicate retained)`,
+    );
   }
   assert.deepEqual(joined.map((r) => r.locationSamples.map((s) => s.id)), [
-    ["s1", "s2", "s3"],
+    ["s1", "s2", "dup", "s3"],
     ["s4", "s5", "s6", "s7"],
     ["s8"],
   ]);
@@ -174,4 +188,45 @@ test("buildSegmentGeometry returns null, Point, or LineString by sample count", 
     type: "LineString",
     coordinates: [[1, 35], [2, 35]],
   });
+});
+
+test("filterValidMapSamples excludes exactly what the time join's input validation excludes", () => {
+  const samples: MapLocationSample[] = [
+    sample("ok", 0, 0),
+    { ...sample("lat", 1 * SEC, 1 * SEC), latitude: -90.0001 },
+    { ...sample("lng", 2 * SEC, 2 * SEC), longitude: 180.5 },
+    { ...sample("nan", 3 * SEC, 3 * SEC), latitude: Number.NaN },
+    { ...sample("acc-neg", 4 * SEC, 4 * SEC), accuracyM: -0.1 },
+    { ...sample("acc-inf", 5 * SEC, 5 * SEC), accuracyM: Number.POSITIVE_INFINITY },
+    { ...sample("acc-null", 6 * SEC, 6 * SEC), accuracyM: null },
+    { ...sample("time", 7 * SEC, null), recordedAt: "invalid" },
+    { ...sample("geo-time", 8 * SEC, null), geolocationRecordedAt: "invalid" },
+  ];
+  const expected = validateTimelineInputs([], samples.map(toTimelineLocationSample))
+    .validLocationSamples.map((s) => s.id);
+  assert.deepEqual(ids(filterValidMapSamples(samples)), expected);
+  assert.deepEqual(expected, ["ok", "acc-null"]);
+});
+
+test("filterValidMapSamples keeps the same duplicate-id sample as the time join, by position not by id", () => {
+  const first = sample("dup", 10 * SEC, 10 * SEC, 1);
+  const second = sample("dup", 5 * SEC, 5 * SEC, 2);
+  const kept = filterValidMapSamples([first, second]);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0], second);
+  const joinKept = validateTimelineInputs([], [first, second].map(toTimelineLocationSample)).validLocationSamples;
+  assert.equal(kept[0].longitude, joinKept[0].longitude);
+});
+
+test("buildGpsTrack and buildSegmentGeometry inputs skip invalid samples (no line drawn through them)", () => {
+  const samples = [
+    sample("a", 0, 0, 1),
+    { ...sample("bad", 5 * SEC, 5 * SEC, 99), latitude: 200 },
+    sample("b", 10 * SEC, 10 * SEC, 2),
+  ];
+  assert.deepEqual(buildGpsTrack(samples).features[0].geometry, {
+    type: "LineString",
+    coordinates: [[1, 35], [2, 35]],
+  });
+  assert.deepEqual(ids(selectSamplesInSegment(samples, T0, T0 + 60 * SEC)), ["a", "b"]);
 });

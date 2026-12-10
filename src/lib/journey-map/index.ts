@@ -2,6 +2,7 @@ export {
   buildGpsTrack,
   buildSegmentGeometry,
   effectiveSampleTimeMs,
+  filterValidMapSamples,
   GPS_TRACK_GAP_MS,
   selectSamplesInSegment,
 } from "./journey-map-data.ts";
