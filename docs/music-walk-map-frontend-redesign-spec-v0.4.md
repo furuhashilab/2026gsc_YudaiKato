@@ -506,7 +506,19 @@ P1 のパイロット記録は収集データに含めない。docs/production-c
 
 - **プレビューが本番と同じ DB の場合は、プレビューで記録を試さない**（研究データに検証用の記録が混ざるため）。Preview の接続先が確認できるまでは、同じ DB とみなして扱う。
 - ローカルの開発環境も本番と同じ DB につながっているため、ローカルでも記録を試さない。
-- 記録の動作確認が必要な場合は、別の Supabase プロジェクトを検証用に用意するかを別途判断する。
+- 記録の動作確認が必要な場合は、開発用の Supabase プロジェクトを使う（§9.2。plan-v0.4 P3）。
+
+### 9.2 開発用 DB（P3、構築中）
+
+| 項目 | 内容 |
+|---|---|
+| 目的 | ローカルとプレビューを本番の DB から切り離す。Supabase SQL テストを開発用 DB で実行できるようにする |
+| 接続先の設定 | .env.local と Vercel の Preview は開発用、Vercel の Production だけが本番。本番を読み取り専用で集計するときは .env.prod-readonly.local を明示して読む |
+| 安全確認 | scripts/check-supabase-target.mts：.env.local・SUPABASE_DB_URL・Supabase CLI のリンク先が、本番（.env.prod-readonly.local）と別のプロジェクトであることを確かめ、同じなら止める。migration の適用・シードの前後に実行する。ref はリポジトリに書かない |
+| migration | supabase/migrations/ を開発用 DB に順に適用する |
+| シード | scripts/seed-dev.mts：架空のデータ（座標は計算上の経路）を開発用 DB にだけ書く。--apply なしでは書き込まない |
+| キー | OpenWeather は開発用に別のキー。ListenBrainz はキー不要 |
+| 状態 | 2026-12-10 時点：プロジェクト作成は本人の作業待ち。切り替えが確認できたら §9.1 の表を更新する |
 
 ## 10. 未決事項
 
