@@ -1,3 +1,55 @@
+/*
+ * デザイントークン（フロントエンド刷新仕様書 v0.2 §3.2・§3.3。値は暫定で、実機のコントラスト確認後に確定する）。
+ * A0では定義だけを行い、既存のスタイルからはまだ参照しない（既存画面の見た目を変えないため）。
+ * 既存スタイルの置き換えと、color-schemeの切替・テーマ切替UIはA1以降で行う。
+ * テーマ：端末の設定に連動（prefers-color-scheme）。<html data-theme="light|dark">で上書きできる形にしておく。
+ */
+:root {
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-border: #e5e5e5;
+  --color-text-primary: #171717;
+  --color-text-secondary: #737373;
+  --color-primary-button: #171717;
+  --color-primary-button-text: #ffffff;
+  /* 経路・現在地（青系。仕様書の例の値） */
+  --color-route: #4677d5;
+  /* 正常（緑）・注意/未結合（黄）・エラー/破壊的操作（赤）・記録中の赤は、値が未決定のため未定義。 */
+
+  /* 余白（4/8pxベース）と角丸（8–16px）。暫定 */
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-background: #121212;
+    --color-surface: #1e1e1e;
+    --color-border: #303030;
+    --color-text-primary: #f5f5f5;
+    --color-text-secondary: #a3a3a3;
+    --color-primary-button: #f5f5f5;
+    --color-primary-button-text: #171717;
+  }
+}
+
+:root[data-theme="dark"] {
+  --color-background: #121212;
+  --color-surface: #1e1e1e;
+  --color-border: #303030;
+  --color-text-primary: #f5f5f5;
+  --color-text-secondary: #a3a3a3;
+  --color-primary-button: #f5f5f5;
+  --color-primary-button-text: #171717;
+}
+
+/* 以下は既存のスタイル（A1以降でトークンへ置き換える）。 */
 :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f6f7f9; color: #172033; }
 * { box-sizing: border-box; }
 body { margin: 0; }
