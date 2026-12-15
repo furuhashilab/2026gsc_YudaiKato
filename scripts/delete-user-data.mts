@@ -1,7 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
+import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 
@@ -20,21 +21,30 @@ import { fileURLToPath } from "node:url";
  * 手順はdocs/user-data-deletion-runbook.mdを参照。現時点ではテスト環境のダミーデータでのみ
  * 検証済み。本番ユーザーに対して実行する前に、必ずテスト環境で動作確認すること。
  *
+ * 接続先（2026-12-15 変更）:
+ *   接続先は --target-env=<ファイル> で必ず指定する。指定がなければ止まる。
+ *   （名前を --env-file にしないこと：Node 22 はスクリプト名の後ろの --env-file も自分のオプションとして解釈し、
+ *   そのファイルを process.env に読み込んでしまう。2026-12-15 に確認。）.env.local（開発用）や
+ *   シェルの環境変数は読まない（P3 で .env.local が開発用になり、以前の作りでは手順書どおりに実行すると
+ *   開発用 DB で削除されていたため）。使う値は NEXT_PUBLIC_SUPABASE_URL と SUPABASE_SERVICE_ROLE_KEY だけ。
+ *   実行すると、接続先の ref の先頭4文字と、それが本番（.env.prod-readonly.local）・開発用（.env.local）の
+ *   どちらと一致するかを表示する。削除の前には、その ref の先頭4文字を人が入力しないと進まない。
+ *
  * 使い方:
- *   DRY_RUN=1 node --experimental-strip-types scripts/delete-user-data.mts --user-id=<uuid>
- *     件数サマリーだけを表示する（書き込みなし）。
- *   node --experimental-strip-types scripts/delete-user-data.mts --user-id=<uuid> --confirm=<uuid>
- *     実際に削除する。--confirmに同じuser-idを明示的に渡した場合のみ実行する
- *     （コピペミスでの誤爆を避けるため、フラグの有無だけでなく値の一致も要求する）。
+ *   node --experimental-strip-types scripts/delete-user-data.mts --target-env=<ファイル> --user-id=<uuid>
+ *     接続先と件数サマリーだけを表示する（書き込みなし）。
+ *   node --experimental-strip-types scripts/delete-user-data.mts --target-env=<ファイル> --user-id=<uuid> --confirm=<uuid>
+ *     実際に削除する。--confirmに同じuser-idを明示的に渡し（コピペミスでの誤爆を避けるため、フラグの有無だけでなく
+ *     値の一致も要求する）、さらに表示された接続先の ref の先頭4文字を入力した場合のみ実行する。
  */
 
-function requireEnv(env: Record<string, string>, name: string): string {
+function requireEnv(env: Record<string, string>, name: string, file: string): string {
   const value = env[name];
-  if (!value) throw new Error(`環境変数 ${name} が.env.localにありません。`);
+  if (!value) throw new Error(`${file} に ${name} がありません。`);
   return value;
 }
 
-function loadEnvLocal(path: string): Record<string, string> {
+function loadEnvFile(path: string): Record<string, string> {
   if (!existsSync(path)) return {};
   return Object.fromEntries(
     readFileSync(path, "utf8")
@@ -43,12 +53,43 @@ function loadEnvLocal(path: string): Record<string, string> {
       .filter((line) => line && !line.startsWith("#") && line.includes("="))
       .map((line) => {
         const idx = line.indexOf("=");
-        return [line.slice(0, idx), line.slice(idx + 1)];
+        return [line.slice(0, idx).trim(), line.slice(idx + 1).trim().replace(/^["']|["']$/g, "")];
       }),
   );
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** https://<ref>.supabase.co → ref（check-supabase-target.mts と同じ規則）。 */
+function refFromApiUrl(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    return new URL(url).hostname.match(/^([a-z0-9]{20})\.supabase\.co$/)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** 接続先が、手元のどの環境ファイルと同じプロジェクトかを示す（ref は先頭4文字だけ表示する）。 */
+function describeTarget(repoRoot: string, ref: string): string {
+  const sameAs = (file: string) => refFromApiUrl(loadEnvFile(resolve(repoRoot, file)).NEXT_PUBLIC_SUPABASE_URL) === ref;
+  if (sameAs(".env.prod-readonly.local")) return "本番（.env.prod-readonly.local と同じプロジェクト）";
+  if (sameAs(".env.local")) return "開発用（.env.local と同じプロジェクト）";
+  return "不明（.env.prod-readonly.local とも .env.local とも違うプロジェクト）";
+}
+
+/** 人が接続先の ref の先頭4文字を入力して確かめる。一致しなければ false。 */
+async function confirmTargetByTyping(ref: string): Promise<boolean> {
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
+  try {
+    const answer = await rl.question(
+      `削除を実行します。接続先の ref の先頭4文字（${ref.slice(0, 4)}）を入力してください（中止するには Enter）：`,
+    );
+    return answer.trim() === ref.slice(0, 4);
+  } finally {
+    rl.close();
+  }
+}
 
 // head:trueは、このSupabase環境ではテーブルが存在しない等のエラー時にも
 // error:null・count:null・HTTP 204を返すことが確認できたため使わない（削除確認
@@ -177,24 +218,43 @@ async function summarizeUserData(
 async function main() {
   const { values } = parseArgs({
     options: {
+      "target-env": { type: "string" },
       "user-id": { type: "string" },
       confirm: { type: "string" },
     },
   });
+
+  const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+  const envFileArg = values["target-env"];
+  if (!envFileArg) {
+    throw new Error(
+      "--target-env=<ファイル> で接続先を必ず指定してください（本番の削除は .env.prod-readonly.local。手順書 §3 を参照）。",
+    );
+  }
+  const envFile = resolve(process.cwd(), envFileArg);
+  if (!existsSync(envFile)) throw new Error(`${envFileArg} がありません。`);
+  const envLabel = relative(repoRoot, envFile) || envFileArg;
 
   const userId = values["user-id"];
   if (!userId || !UUID_PATTERN.test(userId)) {
     throw new Error("--user-id=<uuid> を指定してください（Supabaseダッシュボードで確認したuser id）。");
   }
 
-  const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-  const processEnv = Object.fromEntries(
-    Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-  );
-  const env = { ...loadEnvLocal(resolve(repoRoot, ".env.local")), ...processEnv };
+  // 指定したファイルの値だけを使う（.env.local やシェルの環境変数は読まない）。
+  const env = loadEnvFile(envFile);
+  const supabaseUrl = requireEnv(env, "NEXT_PUBLIC_SUPABASE_URL", envLabel);
+  const ref = refFromApiUrl(supabaseUrl);
+  if (!ref) throw new Error(`${envLabel} の NEXT_PUBLIC_SUPABASE_URL から ref を読めません。`);
+  console.log(JSON.stringify({
+    phase: "target",
+    envFile: envLabel,
+    ref: `${ref.slice(0, 4)}…`,
+    project: describeTarget(repoRoot, ref),
+  }, null, 2));
+
   const db: SupabaseClient = createClient(
-    requireEnv(env, "NEXT_PUBLIC_SUPABASE_URL"),
-    requireEnv(env, "SUPABASE_SERVICE_ROLE_KEY"),
+    supabaseUrl,
+    requireEnv(env, "SUPABASE_SERVICE_ROLE_KEY", envLabel),
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
 
@@ -213,6 +273,12 @@ async function main() {
       phase: "dry-run-only",
       message: "削除は実行していません。実行するには --confirm=<同じuser-id> を指定してください。",
     }, null, 2));
+    return;
+  }
+
+  if (!(await confirmTargetByTyping(ref))) {
+    console.log(JSON.stringify({ phase: "aborted", message: "入力が接続先の ref と一致しないため、削除していません。" }, null, 2));
+    process.exitCode = 1;
     return;
   }
 
