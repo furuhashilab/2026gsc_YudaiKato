@@ -6,7 +6,10 @@
  *
  * - shell：AppShell（タブ）・Welcome・Home・Settings。false にすると、/ は今の技術検証ページ、
  *   /journey と /settings/music はタブなしの今の画面に戻り、/settings は 404 になる。
+ * - recordingScreen：/journey/record の New Journey・Recording（A6）。false にすると今の記録画面に戻る。
+ *   記録処理（JourneyRecorder の状態・送信・Wake Lock）はどちらでも同じで、表示だけが切り替わる。
  */
 export const UI_FLAGS = {
   shell: true,
+  recordingScreen: true,
 } as const;

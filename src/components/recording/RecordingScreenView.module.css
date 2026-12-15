@@ -1,0 +1,170 @@
+/*
+ * New Journey / Recording（/journey/record）。タブの枠の外の全画面。トークンだけを参照する。
+ * 既存の部品（MoodPicker・TransportPicker）は globals.css のクラス（.choice-group など）で描かれているため、
+ * 動作を変えずに見た目だけをここで上書きする（:global）。
+ */
+.screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font-family: var(--font-sans);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: 88px 1fr 88px;
+  align-items: center;
+  min-height: 56px;
+  padding: env(safe-area-inset-top) var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.title { margin: 0; font-size: 17px; text-align: center; }
+.back {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: 44px; padding: 0 var(--space-2);
+  color: var(--color-text-primary); text-decoration: none; border-radius: var(--radius-sm);
+}
+.back:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.backPlaceholder { display: block; }
+
+.body {
+  flex: 1;
+  width: min(640px, 100%);
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+/* 状態 */
+.status {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.statusLine { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-weight: 600; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--color-text-secondary); flex: 0 0 auto; }
+.dotRecording { background: var(--color-recording); }
+@media (prefers-reduced-motion: no-preference) {
+  .dotRecording { animation: pulse 1.6s ease-in-out infinite; }
+}
+@keyframes pulse { 50% { opacity: 0.35; } }
+.recordingLabel { color: var(--color-recording); }
+.elapsed { margin: 0; font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.gps { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; }
+.gps_ok { color: var(--color-text-primary); }
+.gps_wait { color: var(--color-text-secondary); }
+.gps_warn { color: var(--color-danger); font-weight: 600; }
+.sampleCount { color: var(--color-text-secondary); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* 注意・エラー */
+.alert, .note {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  line-height: 1.6;
+}
+.alert { color: var(--color-text-primary); background: var(--color-surface); border: 1px solid var(--color-danger); }
+.alert strong { color: var(--color-danger); }
+.alert a { color: var(--color-text-primary); }
+.note { color: var(--color-text-secondary); background: var(--color-surface); border: 1px solid var(--color-border); }
+.intro { display: grid; gap: var(--space-2); color: var(--color-text-secondary); line-height: 1.7; }
+.intro p { margin: 0; }
+
+/* 画面下部に固定：移動手段（記録中も常に押せる）と、開始・終了のボタン */
+.dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.dock > * { width: min(640px, 100%); margin: 0 auto; }
+.actions { display: grid; }
+.primary {
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  color: var(--color-primary-button-text);
+  background: var(--color-primary-button);
+  border: 1px solid var(--color-primary-button);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.primary:disabled { opacity: 0.5; cursor: wait; }
+.primary:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+
+/* ---- 既存の MoodPicker・TransportPicker の見た目の上書き（動作・DOM・ラベルは変えない） ---- */
+.pickers :global(.choice-group) {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-primary);
+  background: transparent;
+  border: 0;
+  min-width: 0;
+}
+.pickers :global(.choice-group legend) { padding: 0 0 var(--space-2); font-weight: 600; }
+.pickers :global(.optional-tag) {
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+}
+.pickers :global(.choice-buttons) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.pickers :global(.choice-buttons button) {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 600;
+}
+.pickers :global(.choice-buttons button.is-selected) {
+  color: var(--color-primary-button-text);
+  background: var(--color-primary-button);
+  border-color: var(--color-primary-button);
+}
+.pickers :global(.choice-buttons button:focus-visible) { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.pickers :global(.choice-buttons .choice-clear) {
+  grid-column: 1 / -1;
+  min-height: 44px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border-color: transparent;
+  font-weight: 400;
+  text-decoration: underline;
+}
+.pickers :global(fieldset:disabled .choice-buttons button) { opacity: 0.5; cursor: not-allowed; }
+.pickers :global(.choice-hint), .pickers :global(.choice-status) { margin: var(--space-2) 0 0; color: var(--color-text-secondary); font-size: 14px; }
+.pickers :global(.choice-note) { display: grid; gap: var(--space-1); margin-top: var(--space-2); font-weight: 400; }
+.pickers :global(.choice-note input) {
+  min-height: 44px;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+.pickers :global(.choice-note-count) { color: var(--color-text-secondary); }
+.pickers :global(.choice-note-count.is-over) { color: var(--color-danger); }
+
+/* 気分は 4 択なので 2 列 */
+.body .pickers :global(.choice-buttons) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (min-width: 768px) {
+  .elapsed { font-size: 48px; }
+}
