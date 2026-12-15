@@ -6,6 +6,12 @@
 > **現状の検証状況**: 本手順・`scripts/delete-user-data.mts` は、現時点では**テスト環境の
 > ダミーデータでのみ**動作確認済みである。本番の参加者データに対して実行する前に、必ず
 > 同じ手順をテスト環境で再確認すること。
+>
+> **2026-12-15 の変更（接続先の明示）**: P3 で `.env.local` が開発用 Supabase を指すようになったため、
+> スクリプトは `.env.local` もシェルの環境変数も読まない作りに変えた。接続先は `--target-env=<ファイル>` で
+> **必ず**指定し（指定がなければ止まる）、削除の直前に、表示された接続先の ref の先頭4文字を入力しないと
+> 実行されない。開発用 DB で、シードのユーザーを使って「ドライラン → 入力の不一致で中止 → 実削除 → 全テーブル
+> 0件」を通しで確認した（同日）。本番では、まだ実行していない。
 
 ## 0. 前提（削除の範囲と設計）
 
@@ -55,9 +61,26 @@ Supabaseダッシュボード → Authentication → Users で、依頼者のメ
 
 ## 3. ドライラン（件数確認・書き込みなし）
 
+### 3-0. 接続先のファイル
+
+| 対象 | `--target-env` に渡すファイル |
+|---|---|
+| 本番（参加者のデータ） | `.env.prod-readonly.local`（本番の集計用のファイル。削除のときだけ、このファイルの secret キーで書き込む） |
+| 開発用（練習・確認） | `.env.local` |
+
+- `.env.local` を本番の値に書き換えて実行しないこと（開発用の確認と取り違えるため）。
+- 本番で実行する前に、**同じ手順を開発用（`--target-env=.env.local`）で一度通す**こと（§7）。
+
 ```sh
-DRY_RUN=1 node --experimental-strip-types scripts/delete-user-data.mts --user-id=<確認したuser-id>
+DRY_RUN=1 node --experimental-strip-types scripts/delete-user-data.mts \
+  --target-env=.env.prod-readonly.local --user-id=<確認したuser-id>
 ```
+
+最初に表示される `target` で、接続先を確かめる。
+
+- `project` が **「本番（.env.prod-readonly.local と同じプロジェクト）」** であること
+- `ref` の先頭4文字が、Supabase ダッシュボードで開いている本番プロジェクトの ref と同じであること
+- 「開発用」や「不明」と表示されたら、ここで止める
 
 `--confirm` を付けない限り、このスクリプトは削除を実行しない（`DRY_RUN`環境変数自体は
 読み取り専用であることを示す目印として付けているだけで、スクリプトの分岐は
@@ -72,8 +95,17 @@ DRY_RUN=1 node --experimental-strip-types scripts/delete-user-data.mts --user-id
 
 ```sh
 node --experimental-strip-types scripts/delete-user-data.mts \
-  --user-id=<確認したuser-id> --confirm=<同じuser-id>
+  --target-env=.env.prod-readonly.local --user-id=<確認したuser-id> --confirm=<同じuser-id>
 ```
+
+実行すると、件数（`before`）を表示したあとで、次のように聞かれる。
+
+```
+削除を実行します。接続先の ref の先頭4文字（xxxx）を入力してください（中止するには Enter）：
+```
+
+もう一度 `target` の表示が本番であることを確かめてから、**表示されている4文字を自分で入力して** Enter を押す。
+一致しなければ（空のまま Enter を含む）、削除せずに `aborted` と表示して終わる。
 
 実行後、`after` の `counts` がすべて0件であることを確認する。`after` の子テーブル
 （`location_samples` / `transport_segments` / `mood_responses` / `weather_observations` など）は、削除**前**に取得した
@@ -106,7 +138,8 @@ Supabaseのバックアップ（自動バックアップ・Point-in-Time Recover
 
 ## 7. 本番適用前チェックリスト
 
-- [ ] テスト環境のダミーデータで、ドライラン→実削除→件数0件確認、の一連の流れを確認した
+- [x] 開発用 DB（`--target-env=.env.local`）のシードのユーザーで、ドライラン→入力の不一致で中止→実削除→件数0件確認、の一連の流れを確認した（2026-12-15。確認後にシードを入れ直した）
+- [ ] 本番で実行する直前に、同じ流れを開発用 DB でもう一度通した
 - [ ] `supabase/tests/consent_events_append_only.sql` / `supabase/tests/analysis_eligible_journeys_rls.sql` がテスト環境で通ることを確認した
 - [ ] P1追加テーブル（`transport_segments` / `mood_responses`）のカスケードを `supabase/tests/p1_cascade_delete.sql` で確認した
 - [ ] P2追加テーブル（`weather_observations`）のカスケードを `supabase/tests/weather_observations_constraints.sql` で確認した
