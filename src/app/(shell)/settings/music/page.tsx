@@ -1,6 +1,8 @@
+import { MusicSetupView } from "@/components/onboarding/MusicSetupView.tsx";
 import { getListenBrainzAccount, getMusicAccount } from "@/lib/music-accounts";
 import { requireConsentedUser } from "@/lib/route-guards";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server-client.ts";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 import { MusicAccountForm } from "./music-account-form.tsx";
 
@@ -12,6 +14,17 @@ export default async function MusicSettingsPage() {
     getListenBrainzAccount(db, user.id),
     getMusicAccount(db, user.id, "lastfm"),
   ]);
+
+  // 刷新後（A5）：連携の手順を段階に分けて案内する。登録の処理（MusicAccountForm）とガードは同じ。
+  if (UI_FLAGS.onboarding) {
+    return (
+      <MusicSetupView
+        registeredUsername={listenbrainz?.listenbrainzUsername ?? null}
+        form={<MusicAccountForm initialUsername={listenbrainz?.listenbrainzUsername ?? ""} />}
+        lastfmUsername={lastfm?.lastfmUsername ?? null}
+      />
+    );
+  }
 
   return (
     <main className="music-settings-page">

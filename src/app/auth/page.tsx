@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser-client.ts";
+import { AuthScreenView } from "@/components/onboarding/AuthScreenView.tsx";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -62,6 +64,26 @@ export default function AuthPage() {
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signOut();
   }, []);
+
+  // 刷新後（A5）：上の状態・handleSubmit・handleSignOut はそのまま使い、表示だけを AuthScreenView に任せる。
+  if (UI_FLAGS.onboarding) {
+    return (
+      <AuthScreenView
+        mode={mode}
+        onModeChange={setMode}
+        email={email}
+        onEmailChange={setEmail}
+        password={password}
+        onPasswordChange={setPassword}
+        user={user}
+        loading={loading}
+        error={error}
+        message={message}
+        onSubmit={(event) => void handleSubmit(event)}
+        onSignOut={() => void handleSignOut()}
+      />
+    );
+  }
 
   return (
     <main className="auth-page">

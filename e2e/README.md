@@ -44,3 +44,10 @@ pnpm exec playwright-core install chromium   # ブラウザはローカルのキ
 - new では、Detail を開いただけの要求が GET だけであること（保存後の処理を走らせないこと）も確かめる。
 - 刷新前の結果画面には、終了時の天気の再要求の応答を待つ数秒の間に選んだ気分が、画面の上でだけ未回答に戻る
   競合がある（保存はされる）。比較が安定するよう、再要求が終わってから操作している。
+
+## オンボーディング（A5）
+
+`onboarding` を `false` → `true` で build・start し、それぞれ
+`node --experimental-strip-types e2e/onboarding-flow.mts <old|new> http://localhost:3000 /tmp/onb-<old|new>.json` を実行して、
+`compare-requests.mts` で比べる。実行ごとに架空のユーザー（e2e-onb-…@example.com）が開発用 DB に 1 人増える。
+ListenBrainz のユーザー名は架空なので、登録は「見つからない」（404）になる（両方で同じであること）。

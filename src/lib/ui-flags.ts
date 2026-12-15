@@ -12,10 +12,14 @@
  *   false にすると今の結果画面・「結果画面へ」ボタンに戻る。保存後の処理（runPendingSteps）はどちらでも同じ。
  * - detailScreen：/journey/[id] の Journey Detail（A3）。false にすると /journey/[id] は 404、
  *   /journey/[id]/map は今の地図ページに戻る（true のときは Detail へ転送する）。
+ * - onboarding：Welcome の中身、/auth、/consent の見た目と同意後の移動先、/settings/music の連携の案内（A5）。
+ *   false にすると、/auth・/consent・/settings/music は今の画面（同意後は /journey/record へ）、Welcome は A1 の枠に戻る。
+ *   同意を記録する処理と同意文の内容はどちらでも同じ。
  */
 export const UI_FLAGS = {
   shell: true,
   recordingScreen: true,
   savedScreen: true,
   detailScreen: true,
+  onboarding: true,
 } as const;
