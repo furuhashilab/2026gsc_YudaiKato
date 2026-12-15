@@ -1,0 +1,22 @@
+/* EmptyState・ErrorState・LoadingState の共通の見た目（トークンのみ）。 */
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-text-secondary);
+  text-align: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.title { margin: 0; color: var(--color-text-primary); font-size: 16px; font-weight: 600; }
+.description { margin: 0; max-width: 36em; line-height: 1.6; }
+.icon { display: inline-flex; color: var(--color-text-secondary); }
+.error { border-color: var(--color-danger); }
+.error .icon { color: var(--color-danger); }
+.spinner { display: inline-flex; }
+@media (prefers-reduced-motion: no-preference) {
+  .spinner { animation: spin 1s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }

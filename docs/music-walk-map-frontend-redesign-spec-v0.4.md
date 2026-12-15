@@ -127,14 +127,14 @@ Music Walk Mapは、日常的な移動中の位置情報と音楽聴取履歴を
 | surface | #FFFFFF | #1E1E1E |
 | border | #E5E5E5 | #303030 |
 | text-primary | #171717 | #F5F5F5 |
-| text-secondary | #737373 | #A3A3A3 |
+| text-secondary | #666666（A1 で #737373 から変更） | #A3A3A3 |
 | primary-button | #171717 | #F5F5F5 |
 | primary-button-text | #FFFFFF | #171717 |
 
 - 経路・現在地は青系（例 #4677D5）、正常は緑、注意・未結合は黄系、エラー・破壊的操作は赤系。
-- text-secondary（#737373）は背景 #FAFAFA とのコントラスト比が約 4.5:1 で基準ちょうどのため、A1 で、使うすべての背景（background・surface・その他）で 4.5:1 以上を満たす値に調整する。
+- text-secondary：#737373 は #FAFAFA で 4.54:1、#F5F5F5 で 4.35:1 と基準ぎりぎり・不足のため、**A1 でライトを #666666 に変更**（#FAFAFA 5.50、#FFFFFF 5.74、#F5F5F5 5.27、#E5E5E5 4.56）。ダークの #A3A3A3 は #121212 7.43、#1E1E1E 6.61、#303030 5.23 で変更なし。
 - 記録中は赤い点と「記録中」ラベルで表現し、エラーと混同させない。
-- **ブランド色 #b90000（確定）**：ボタンなどの UI からは外し、記録中の表示にだけ使う。ライトでは #b90000。ダーク背景（#121212）ではコントラスト比が約 2.6:1 で不足するため、ダーク時の色は A1 でコントラストを確認してから決める。
+- **ブランド色 #b90000（確定）**：ボタンなどの UI からは外し、記録中の表示にだけ使う。ライトでは #b90000。ダーク背景では #b90000 が #121212 で 2.73:1 と不足するため、**ダーク時は #FF5C5C（A1 で決定。#121212 6.19、#1E1E1E 5.51）**。トークン名は --color-recording。
 - 色だけで状態・楽曲を識別させず、ラベル、アイコン、選択状態を併用する。色値は実機の視認性・コントラスト確認後に確定。
 - トークンは CSS 変数（:root と dark）で定義する。
 
@@ -187,7 +187,7 @@ New Journey / Recording / Saved は専用画面とし、タブバーを非表示
 | Sign in | /auth | 見た目のみ変更 |
 | Research Consent | /consent | 見た目のみ変更。同意処理は変更しない。同意後の遷移先のみ変更（§6） |
 | Connect your music | /settings/music | 見た目のみ変更 |
-| Home | なし | 新規（/ または /home、A1 で決定） |
+| Home | なし | **/ に決定（A1）**。未ログインは Welcome、ログイン後は Home（Journey と同じガードを通る） |
 | Map | なし | 新規（/map 案）【収集後】 |
 | Library | /journey | 見た目の刷新。URL は維持 |
 | New Journey / Recording | /journey/record | 同一ルート内で表示切替（§4.3） |
@@ -195,7 +195,7 @@ New Journey / Recording / Saved は専用画面とし、タブバーを非表示
 | Journey Detail | /journey/[id]/map と /result の表示部分 | /journey/[id] に統合する案。旧 /map は Detail へのリダイレクトまたは当面併存 |
 | 移動手段の事後修正 | /journey/[id]/transport | 維持。Detail から導線を置く。見た目のみ刷新 |
 | Settings | /settings/music のみ | /settings を新設し、/settings/music は配下として維持 |
-| 開発用ページ | /dev/* | 残す。ナビゲーションには出さない。本番では非表示または開発者のみ（A1 で方式決定） |
+| 開発用ページ | /dev/* | 残す。ナビゲーションには出さない。**本番（VERCEL_ENV=production）では /dev と /dev/* を 404（A1 で決定）**。旧 / の技術検証ページは /dev に移した |
 
 既存 URL・認証ガードを壊さない。リダイレクトを置く場合はガード順序が維持されることをテストする。
 

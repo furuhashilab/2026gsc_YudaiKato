@@ -9,7 +9,7 @@ import type { RecordingSession } from "@/lib/recording-sessions";
 import { requireJourneyReadyUser } from "@/lib/route-guards";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server-client.ts";
 
-import { ResumeSessionButton } from "./resume-session-button.tsx";
+import { ResumeSessionButton } from "@/app/journey/resume-session-button.tsx";
 
 function formatDateTime(value: string) {
   // Server Componentで実行されるため、実行環境のタイムゾーンに依存させず明示的にJSTで表示する。
