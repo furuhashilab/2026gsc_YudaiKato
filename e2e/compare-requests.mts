@@ -78,7 +78,24 @@ function orderRules(requests: Req[]) {
     "Journey の作成が最後": journey === requests.length - 1,
   };
 }
-check("チャネルをまたぐ順番", orderRules(left.nonSampleRequests), orderRules(right.nonSampleRequests));
+if (left.kind === "saved") {
+  // Saved・Detail の比較（saved-flow.mts）。記録の開始・終了の順番の規則は当てはまらない。
+  // Detail を開いただけでは書き込みをしないこと（new のみ記録される）を確かめる。
+  for (const side of [left, right]) {
+    if (side.invariants.detailLoadWrites !== null) {
+      const ok = side.invariants.detailLoadWrites === 0;
+      if (!ok) differences++;
+      console.log(`${ok ? "一致" : "違い"}：${side.variant} で Detail を開いただけの書き込み ${side.invariants.detailLoadWrites} 件（0 件であること）`);
+      console.log(`  Detail を開いたときの要求：${(side.detailLoadRequests ?? []).join(", ")}`);
+    }
+  }
+  const { detailLoadWrites: _l, ...leftRest } = left.invariants; // eslint-disable-line @typescript-eslint/no-unused-vars
+  const { detailLoadWrites: _r, ...rightRest } = right.invariants; // eslint-disable-line @typescript-eslint/no-unused-vars
+  left.invariants = leftRest;
+  right.invariants = rightRest;
+} else {
+  check("チャネルをまたぐ順番", orderRules(left.nonSampleRequests), orderRules(right.nonSampleRequests));
+}
 check(`位置サンプル（${left.samples.length} 件 / ${right.samples.length} 件）`, left.samples, right.samples);
 check("値の関係", left.invariants, right.invariants);
 check("結果画面への遷移", left.resultPath, right.resultPath);

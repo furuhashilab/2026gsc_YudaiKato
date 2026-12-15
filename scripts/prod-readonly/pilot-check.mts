@@ -4,7 +4,7 @@
 //
 // - 接続先はリポジトリ直下の .env.prod-readonly.local だけを読む（.env.local は開発用なので読まない）。
 // - GET/HEAD 以外のメソッド、/rest/v1/ 以外のパス、本番以外のホストへのリクエストは送信前に止める。
-// - 出力は件数・状態・バージョン・日付だけ。座標・曲名・アーティスト名・ユーザー情報・ID は出さない。
+// - 出力は件数・状態・バージョン・日付と、raw_payload の項目名（キー）だけ。座標・曲名・アーティスト名・ユーザー情報・ID などの値は出さない。
 // - map-data の曲区間のサンプル数は、#32 より前の実装（受信時刻基準）と #32 以降の実装（測位時刻基準＋入力検証。
 //   src/lib/journey-map）の両方で計算し、join_results と比べる。
 /* eslint-disable @typescript-eslint/no-explicit-any -- 読み取った行をそのまま集計するだけの確認用スクリプトのため */
@@ -188,6 +188,20 @@ report["5. 地図（map-data）"] = {
   "サンプル数が join_results と一致（#32 より前の実装：受信時刻基準）": `${matchBefore32}/${segments.length}`,
   "サンプル数が join_results と一致（#32 以降の実装）": `${matchPr32}/${segments.length}`,
   判定_PR32: verdict(matchPr32 === segments.length),
+};
+
+// --- 6. listening_events.raw_payload の項目名（キー）だけ（値は出さない。プライバシー調査 2026-12-15） ---
+// ListenBrainz のユーザー名（user_name）などの識別情報が raw_payload に含まれるかを確かめる。
+// セッション内の全行の項目名を合わせ、入れ子は「親.子」で示す。配列の中身は見ない。
+const keyPaths = (value: unknown, prefix = ""): string[] =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.keys(value).flatMap((key) => [`${prefix}${key}`, ...keyPaths((value as Record<string, unknown>)[key], `${prefix}${key}.`)])
+    : [];
+const rawPayloadKeys = [...new Set(events.flatMap((e) => keyPaths(e.raw_payload)))].sort();
+report["6. raw_payload の項目名（値は出さない）"] = {
+  対象の行数: events.length,
+  項目名: rawPayloadKeys,
+  "user_name を含む": rawPayloadKeys.includes("user_name"),
 };
 
 console.log(JSON.stringify(report, null, 2));
