@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { GPS_LONG_GAP_MS, GPS_MIN_SAMPLES_PER_MINUTE } from "@/lib/gps-coverage";
 import type { GpsCoverage } from "@/lib/gps-coverage";
+import { SavedScreenView } from "@/components/journey/SavedScreenView.tsx";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 import { JourneyAnnotationsPanel } from "./journey-annotations.tsx";
 
@@ -220,6 +222,23 @@ export function JourneyResultView({ journeyId }: Props) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [journeyId]);
+
+  // 刷新後の表示（A3 Saved）。上の状態・runPendingSteps・refetchListens はそのまま使い、表示だけを SavedScreenView に任せる。
+  // UI_FLAGS.savedScreen が false なら、下の刷新前の表示（変更なし）になる。
+  if (UI_FLAGS.savedScreen) {
+    return (
+      <SavedScreenView
+        journeyId={journeyId}
+        viewState={viewState}
+        status={status}
+        error={error}
+        onRetry={() => void runPendingSteps()}
+        refetchState={refetchState}
+        onRefetch={() => void refetchListens()}
+        annotationsVersion={annotationsVersion}
+      />
+    );
+  }
 
   if (viewState === "loading") {
     return <p className="summary">読み込み中…</p>;

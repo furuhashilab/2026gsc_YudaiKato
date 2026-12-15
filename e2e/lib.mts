@@ -77,3 +77,19 @@ export class Normalizer {
     return input;
   }
 }
+
+/** ログイン状態（@supabase/ssr と同じ Cookie）を作る。Playwright の context.addCookies にそのまま渡せる形。 */
+export async function authCookiesFor(email: string, password: string, hostname: string) {
+  const { createServerClient } = await import("@supabase/ssr");
+  const env = readDevEnv();
+  const jar = new Map<string, string>();
+  const client = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (list) => list.forEach((cookie) => jar.set(cookie.name, cookie.value)),
+    },
+  });
+  const { error } = await client.auth.signInWithPassword({ email, password });
+  if (error) throw new Error(`${email} でログインできません: ${error.message}`);
+  return [...jar].map(([name, value]) => ({ name, value, domain: hostname, path: "/" }));
+}

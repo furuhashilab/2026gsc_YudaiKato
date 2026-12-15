@@ -18,7 +18,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     href: "/journey",
     label: "Library",
     icon: Library,
-    matches: (pathname) => pathname === "/journey",
+    // Library と、その中の Journey Detail（/journey/[id]）。記録・保存・地図・修正の画面はタブの外。
+    matches: (pathname) => pathname === "/journey" || /^\/journey\/[0-9a-f-]{36}$/i.test(pathname),
   },
   {
     href: "/settings",
