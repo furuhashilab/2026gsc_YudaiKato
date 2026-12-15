@@ -5,6 +5,7 @@ import { isExtendedCollectionSession } from "@/lib/extended-collection";
 import { endRecordingSession, getRecordingSession } from "@/lib/recording-sessions";
 import { closeOpenTransportSegment } from "@/lib/transport-segments";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export async function GET(
   _request: Request,
@@ -24,7 +25,7 @@ export async function GET(
     }
     return NextResponse.json({ recordingSession });
   } catch (cause) {
-    console.error("Failed to get recording session", cause);
+    console.error("Failed to get recording session", errorForLog(cause));
     return NextResponse.json(
       { error: "Recording Sessionの取得に失敗しました。" },
       { status: 500 },
@@ -78,7 +79,7 @@ export async function PATCH(
     }
     return NextResponse.json({ recordingSession: updated });
   } catch (cause) {
-    console.error("Failed to end recording session", cause);
+    console.error("Failed to end recording session", errorForLog(cause));
     return NextResponse.json(
       { error: "Recording Sessionの終了に失敗しました。" },
       { status: 500 },

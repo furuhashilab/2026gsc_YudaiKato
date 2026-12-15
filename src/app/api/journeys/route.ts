@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createJourney, getJourneyBySessionId, listJourneys } from "@/lib/journeys";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -15,7 +16,7 @@ export async function GET() {
     const items = await listJourneys(db, user.id);
     return NextResponse.json({ items });
   } catch (cause) {
-    console.error("Failed to list journeys", cause);
+    console.error("Failed to list journeys", errorForLog(cause));
     return NextResponse.json({ error: "Journeyの取得に失敗しました。" }, { status: 500 });
   }
 }
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ journey }, { status: 201 });
   } catch (cause) {
-    console.error("Failed to create journey", cause);
+    console.error("Failed to create journey", errorForLog(cause));
     return NextResponse.json({ error: "Journeyの作成に失敗しました。" }, { status: 500 });
   }
 }

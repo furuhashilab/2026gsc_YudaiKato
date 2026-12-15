@@ -11,6 +11,7 @@ import type { ListeningEventWithTrack } from "@/lib/listening-events";
 import { listLocationSamplesBySession } from "@/lib/location-samples";
 import type { LocationSample } from "@/lib/location-samples";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 type SegmentProperties = {
   joinResultId: string;
@@ -106,7 +107,7 @@ export async function GET(
       segments,
     });
   } catch (cause) {
-    console.error("Failed to build journey map data", cause);
+    console.error("Failed to build journey map data", errorForLog(cause));
     return NextResponse.json(
       { error: "Journeyの地図データ取得に失敗しました。" },
       { status: 500 },

@@ -10,6 +10,7 @@ import { listLocationSamplesBySession } from "@/lib/location-samples";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
 import { sessionTimelineBounds } from "@/lib/transport-segments";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * /journey/[id]/resultが現在の進捗を表示し、復旧（未完了処理の再実行）を判断するための状態を返す。
@@ -72,7 +73,7 @@ export async function GET(
       hasJoinRun: latestJoinRun !== null,
     });
   } catch (cause) {
-    console.error("Failed to get journey status", cause);
+    console.error("Failed to get journey status", errorForLog(cause));
     return NextResponse.json(
       { error: "Journeyの状態取得に失敗しました。" },
       { status: 500 },

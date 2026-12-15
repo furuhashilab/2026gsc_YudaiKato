@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { loadExtendedCollectionSession } from "@/lib/extended-collection";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
 import { observeWeather } from "@/lib/weather";
+import { errorForLog } from "@/lib/error-log";
 
 const REJECTION_MESSAGES = {
   start_only_while_recording: "開始時の天気は記録中にのみ取得できます。",
@@ -62,7 +63,7 @@ export async function POST(
       }
     }
   } catch (cause) {
-    console.error("Failed to save weather observation", cause instanceof Error ? cause.message : "unknown");
+    console.error("Failed to save weather observation", errorForLog(cause));
     return NextResponse.json({ error: "天気の保存に失敗しました。" }, { status: 500 });
   }
 }
