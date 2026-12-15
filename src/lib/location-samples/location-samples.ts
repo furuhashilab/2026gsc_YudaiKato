@@ -40,17 +40,44 @@ function mapRow(row: LocationSampleRow): LocationSample {
   };
 }
 
+/** 1 回に読む件数。Supabase の API は 1 回の応答の行数に上限（Max rows、既定 1000）があるため、ページに分けて読む。 */
+export const LOCATION_SAMPLES_PAGE_SIZE = 1000;
+
+/**
+ * セッションの位置サンプルを**全件**読む（recorded_at → id の順）。
+ *
+ * 2026-12-15 修正：以前は 1 回の select で読んでいたため、Supabase の API の行数の上限（既定 1000）で切れ、
+ * 1000 件を超える記録（1 秒ごとの測位で約 17 分以上）では、時刻結合・地図・GPS の状況・終了時の天気が
+ * 最初の 1000 件だけを使っていた。range でページに分け、空のページが返るまで読む
+ * （上限が 1000 より小さく設定されていても全件を読めるよう、ページの件数ではなく「空かどうか」で止める）。
+ * 並び順に id を加え、ページの境目で行が抜けたり重複したりしないようにする（念のため id で重複も除く）。
+ * 結合・地図は読んだあとで自分で並べ直す（時刻 → id）ため、並び順の変更は結果に影響しない。
+ */
 export async function listLocationSamplesBySession(
   client: SupabaseClient,
   sessionId: string,
 ): Promise<LocationSample[]> {
-  const { data, error } = await client
-    .from("location_samples")
-    .select()
-    .eq("session_id", sessionId)
-    .order("recorded_at", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map(mapRow);
+  const rows: LocationSampleRow[] = [];
+  const seen = new Set<string>();
+  for (let from = 0; ; ) {
+    const { data, error } = await client
+      .from("location_samples")
+      .select()
+      .eq("session_id", sessionId)
+      .order("recorded_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + LOCATION_SAMPLES_PAGE_SIZE - 1);
+    if (error) throw error;
+    const page = (data ?? []) as LocationSampleRow[];
+    if (page.length === 0) break;
+    for (const row of page) {
+      if (seen.has(row.id)) continue;
+      seen.add(row.id);
+      rows.push(row);
+    }
+    from += page.length;
+  }
+  return rows.map(mapRow);
 }
 
 /** 一覧表示など件数だけ必要な場合向け。行本体を取得しないため大量サンプルでも軽量。 */
