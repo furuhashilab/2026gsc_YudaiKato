@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getMusicAccount } from "@/lib/music-accounts";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export type LastFmRecentTrack = {
   trackName: string;
@@ -59,7 +60,7 @@ export async function GET() {
     }
     username = musicAccount.lastfmUsername;
   } catch (cause) {
-    console.error("Failed to get music account", cause);
+    console.error("Failed to get music account", errorForLog(cause));
     return NextResponse.json(
       { error: "Last.fmアカウント情報の取得に失敗しました。" },
       { status: 500 },
@@ -109,7 +110,7 @@ export async function GET() {
 
     return NextResponse.json({ fetchedAt: new Date().toISOString(), username, items });
   } catch (cause) {
-    console.error("Last.fm recent tracks request failed", cause);
+    console.error("Last.fm recent tracks request failed", errorForLog(cause));
     return NextResponse.json(
       { error: "Last.fm APIとの通信またはレスポンスの解析に失敗しました。" },
       { status: 502 },

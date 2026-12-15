@@ -4,6 +4,7 @@ import { createLocationSamples } from "@/lib/location-samples";
 import type { CreateLocationSampleInput } from "@/lib/location-samples";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 type RawSample = {
   sampleId?: unknown;
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
     const locationSamples = await createLocationSamples(db, sessionId, samples);
     return NextResponse.json({ locationSamples }, { status: 201 });
   } catch (cause) {
-    console.error("Failed to create location samples", cause);
+    console.error("Failed to create location samples", errorForLog(cause));
     return NextResponse.json(
       { error: "GPSログの保存に失敗しました。" },
       { status: 500 },

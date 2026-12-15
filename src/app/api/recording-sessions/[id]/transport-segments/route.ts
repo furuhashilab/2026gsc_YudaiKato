@@ -9,6 +9,7 @@ import {
   sessionTimelineBounds,
   validateTimeline,
 } from "@/lib/transport-segments";
+import { errorForLog } from "@/lib/error-log";
 
 /** PostgreSQLのexclusion_violation（区間の重なり）。検証をすり抜けた場合の最終防衛線。 */
 const EXCLUSION_VIOLATION = "23P01";
@@ -32,7 +33,7 @@ export async function GET(
     const segments = await listActiveTransportSegments(db, access.session.id);
     return NextResponse.json({ segments });
   } catch (cause) {
-    console.error("Failed to list transport segments", cause);
+    console.error("Failed to list transport segments", errorForLog(cause));
     return NextResponse.json({ error: "移動手段の取得に失敗しました。" }, { status: 500 });
   }
 }
@@ -84,7 +85,7 @@ export async function PUT(
     if ((cause as { code?: unknown })?.code === EXCLUSION_VIOLATION) {
       return NextResponse.json({ error: "区間どうしが重なっています。" }, { status: 400 });
     }
-    console.error("Failed to replace transport timeline", cause);
+    console.error("Failed to replace transport timeline", errorForLog(cause));
     return NextResponse.json({ error: "移動手段の保存に失敗しました。" }, { status: 500 });
   }
 }

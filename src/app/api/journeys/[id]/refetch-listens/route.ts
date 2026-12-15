@@ -5,6 +5,7 @@ import { getJourney } from "@/lib/journeys";
 import { describeListenBrainzError, ingestListensForSession } from "@/lib/listenbrainz";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * 「曲を再取得」：ListenBrainzから取り込み直し、続けて再結合する。
@@ -61,10 +62,10 @@ export async function POST(
   } catch (cause) {
     const described = describeListenBrainzError(cause);
     if (described) {
-      console.error("ListenBrainz refetch failed", { status: described.status, error: String(cause) });
+      console.error("ListenBrainz refetch failed", { status: described.status, ...errorForLog(cause) });
       return NextResponse.json({ error: described.error }, { status: described.status });
     }
-    console.error("Failed to refetch listens", cause);
+    console.error("Failed to refetch listens", errorForLog(cause));
     return NextResponse.json({ error: "曲の再取得に失敗しました。" }, { status: 500 });
   }
 }

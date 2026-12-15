@@ -10,6 +10,7 @@ import {
   switchTransportMode,
   TIMELINE_BOUNDS_TOLERANCE_MS,
 } from "@/lib/transport-segments";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * 記録中の移動手段の切替（source=live）。body: { mode, at, clientEventId }
@@ -72,7 +73,7 @@ export async function POST(
         { status: 409 },
       );
     }
-    console.error("Failed to switch transport mode", cause);
+    console.error("Failed to switch transport mode", errorForLog(cause));
     return NextResponse.json({ error: "移動手段の保存に失敗しました。" }, { status: 500 });
   }
 }

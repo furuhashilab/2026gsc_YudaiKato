@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { describeListenBrainzError, ingestListensForSession } from "@/lib/listenbrainz";
 import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * 終了済みセッションの時間帯に再生区間が重なるListenBrainzの再生を取り込む。
@@ -43,10 +44,10 @@ export async function POST(
   } catch (cause) {
     const described = describeListenBrainzError(cause);
     if (described) {
-      console.error("ListenBrainz ingestion failed", { status: described.status, error: String(cause) });
+      console.error("ListenBrainz ingestion failed", { status: described.status, ...errorForLog(cause) });
       return NextResponse.json({ error: described.error }, { status: described.status });
     }
-    console.error("Failed to ingest ListenBrainz listens", cause);
+    console.error("Failed to ingest ListenBrainz listens", errorForLog(cause));
     return NextResponse.json({ error: "再生履歴の取得または保存に失敗しました。" }, { status: 500 });
   }
 }
