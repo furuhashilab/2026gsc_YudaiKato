@@ -1,22 +1,33 @@
 /*
- * デザイントークン（フロントエンド刷新仕様書 v0.2 §3.2・§3.3。値は暫定で、実機のコントラスト確認後に確定する）。
- * A0では定義だけを行い、既存のスタイルからはまだ参照しない（既存画面の見た目を変えないため）。
- * 既存スタイルの置き換えと、color-schemeの切替・テーマ切替UIはA1以降で行う。
- * テーマ：端末の設定に連動（prefers-color-scheme）。<html data-theme="light|dark">で上書きできる形にしておく。
+ * デザイントークン（フロントエンド刷新仕様書 v0.4 §3.2・§3.3）。
+ * 新しい画面（AppShell 配下・Welcome・Home・Settings）だけがトークンを参照する。既存の画面は下の既存スタイルのまま。
+ * テーマ：端末の設定に連動（prefers-color-scheme）。<html data-theme="light|dark">で上書きできる形にしておく（切替 UI は収集後）。
+ *
+ * A1 で確認したコントラスト比（WCAG 2.x の相対輝度による）：
+ *   - text-secondary（ライト #666666）：#FAFAFA 5.50、#FFFFFF 5.74、#F5F5F5 5.27、#E5E5E5 4.56。旧 #737373 は #FAFAFA で 4.54・#F5F5F5 で 4.35 のため変更。
+ *   - text-secondary（ダーク #A3A3A3）：#121212 7.43、#1E1E1E 6.61、#303030 5.23。変更なし。
+ *   - 記録中（ライト #B90000）：#FAFAFA 6.57、#FFFFFF 6.86。ダークでは #B90000 が #121212 で 2.73 のため、#FF5C5C（#121212 6.19、#1E1E1E 5.51）。
+ *   - エラー（ライト #B42318）：#FAFAFA 6.30、#FFFFFF 6.57。（ダーク #FF8A80）：#121212 8.21、#1E1E1E 7.30。
  */
 :root {
   --color-background: #fafafa;
   --color-surface: #ffffff;
   --color-border: #e5e5e5;
   --color-text-primary: #171717;
-  --color-text-secondary: #737373;
+  --color-text-secondary: #666666;
   --color-primary-button: #171717;
   --color-primary-button-text: #ffffff;
   /* 経路・現在地（青系。仕様書の例の値） */
   --color-route: #4677d5;
-  /* 正常（緑）・注意/未結合（黄）・エラー/破壊的操作（赤）・記録中の赤は、値が未決定のため未定義。 */
+  /* 記録中の表示だけに使うブランド色（§3.2）。ボタンなどには使わない */
+  --color-recording: #b90000;
+  /* エラー・破壊的操作 */
+  --color-danger: #b42318;
+  /* 正常（緑）・注意/未結合（黄）は、使う画面（A2 以降）で値を決める。 */
+  --color-scheme: light;
 
   /* 余白（4/8pxベース）と角丸（8–16px）。暫定 */
+  --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
@@ -25,6 +36,10 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+
+  /* 英数字は Geist（next/font が --font-geist-sans を定義）。日本語は端末の標準フォント。 */
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+    "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -36,6 +51,9 @@
     --color-text-secondary: #a3a3a3;
     --color-primary-button: #f5f5f5;
     --color-primary-button-text: #171717;
+    --color-recording: #ff5c5c;
+    --color-danger: #ff8a80;
+    --color-scheme: dark;
   }
 }
 
@@ -47,6 +65,34 @@
   --color-text-secondary: #a3a3a3;
   --color-primary-button: #f5f5f5;
   --color-primary-button-text: #171717;
+  --color-recording: #ff5c5c;
+  --color-danger: #ff8a80;
+  --color-scheme: dark;
+}
+
+/*
+ * 既存の画面を AppShell の中に置くときの囲み（A1 時点では /journey と /settings/music）。
+ * 既存の画面は色を直接書いているため、ダークにすると読めなくなる。刷新するまではライトに固定する。
+ */
+.legacy-light {
+  --color-background: #fafafa;
+  --color-surface: #ffffff;
+  --color-border: #e5e5e5;
+  --color-text-primary: #171717;
+  --color-text-secondary: #666666;
+  --color-primary-button: #171717;
+  --color-primary-button-text: #ffffff;
+  --color-recording: #b90000;
+  --color-danger: #b42318;
+  --color-scheme: light;
+  color-scheme: light;
+  color: #172033;
+  background: #f6f7f9;
+  font-family: system-ui, sans-serif;
+  /* main の上下の margin を囲みの中に収め、背景を画面の高さまで広げる */
+  display: flow-root;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* 以下は既存のスタイル（A1以降でトークンへ置き換える）。 */

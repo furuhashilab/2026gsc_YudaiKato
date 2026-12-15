@@ -1,0 +1,118 @@
+/*
+ * AppShell（BottomNav / Sidebar）。トークンだけを参照し、既存の globals.css の要素スタイル
+ * （main・button・a など）の影響を受けないよう、必要なプロパティはここで明示する。
+ * ブレークポイント 768px は暫定（仕様書 §7：実機で決める）。
+ */
+.shell {
+  --bottom-nav-height: 64px;
+  --sidebar-width: 232px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font-family: var(--font-sans);
+}
+
+.skipLink {
+  position: absolute;
+  left: var(--space-2);
+  top: -100px;
+  z-index: 100;
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-primary-button-text);
+  background: var(--color-primary-button);
+  border-radius: var(--radius-sm);
+}
+.skipLink:focus { top: var(--space-2); }
+
+.content {
+  /* タブバー（と固定の操作）に隠れないよう、下に余白をとる */
+  padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + var(--space-4));
+}
+.content:focus { outline: none; }
+.shell:has(.mobileAction) .content {
+  padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 72px + var(--space-4));
+}
+
+/* ---- スマホ：タブバー ---- */
+.bottomNav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+.bottomNavList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bottomNavLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--bottom-nav-height);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  text-decoration: none;
+}
+.bottomNavLink[aria-current="page"] { color: var(--color-text-primary); font-weight: 600; }
+.bottomNavLabel { line-height: 1.2; }
+
+.mobileAction {
+  position: fixed;
+  inset: auto 0 calc(var(--bottom-nav-height) + env(safe-area-inset-bottom)) 0;
+  z-index: 19;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-background);
+  border-top: 1px solid var(--color-border);
+}
+
+/* ---- PC：サイドバー ---- */
+.sidebar { display: none; }
+
+@media (min-width: 768px) {
+  .shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); }
+  .content, .shell:has(.mobileAction) .content { padding-bottom: var(--space-8); }
+  .bottomNav, .mobileAction { display: none; }
+
+  .sidebar {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--space-6) var(--space-4);
+    background: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+  }
+  .logo { margin: 0 var(--space-3); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .sidebarList { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+  .sidebarLink {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 44px;
+    padding: 0 var(--space-3);
+    color: var(--color-text-secondary);
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+  }
+  .sidebarLink:hover { color: var(--color-text-primary); background: var(--color-background); }
+  .sidebarLink[aria-current="page"] { color: var(--color-text-primary); background: var(--color-background); font-weight: 600; }
+  .sidebarAction { margin-top: auto; }
+}
+
+.bottomNavLink:focus-visible,
+.sidebarLink:focus-visible {
+  outline: 2px solid var(--color-text-primary);
+  outline-offset: -2px;
+}
