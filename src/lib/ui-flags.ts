@@ -15,6 +15,8 @@
  * - onboarding：Welcome の中身、/auth、/consent の見た目と同意後の移動先、/settings/music の連携の案内（A5）。
  *   false にすると、/auth・/consent・/settings/music は今の画面（同意後は /journey/record へ）、Welcome は A1 の枠に戻る。
  *   同意を記録する処理と同意文の内容はどちらでも同じ。
+ * - homeLibrary：Home の直近の Journey と、Library（/journey）の SVG サムネイル・月ごとの一覧（A2）。
+ *   false にすると、Home は A1 の枠、/journey は今の表の一覧（ライト固定）に戻る。読み取りだけで、記録の処理には関わらない。
  */
 export const UI_FLAGS = {
   shell: true,
@@ -22,4 +24,5 @@ export const UI_FLAGS = {
   savedScreen: true,
   detailScreen: true,
   onboarding: true,
+  homeLibrary: true,
 } as const;

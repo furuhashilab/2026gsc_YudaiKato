@@ -9,6 +9,8 @@ type Props = {
   onConfirm: () => Promise<void>;
   pending: boolean;
   error: string | null;
+  /** ボタンの見た目。省略時は刷新前の secondary-button（ライト固定の Library 用）。 */
+  className?: string;
 };
 
 /**
@@ -16,11 +18,11 @@ type Props = {
  * 記録を再開するものではなく、Journey を作って Saved へ進み、Saved がセッションを終了させる。
  * 押す前に確認画面を出し、別のタブや端末でまだ記録中ならその記録が終了することを示す。
  */
-export function ResumeSessionConfirm({ onConfirm, pending, error }: Props) {
+export function ResumeSessionConfirm({ onConfirm, pending, error, className = "secondary-button" }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="secondary-button" onClick={() => setOpen(true)} disabled={pending}>
+      <button type="button" className={className} onClick={() => setOpen(true)} disabled={pending}>
         記録を終了して保存する
       </button>
       <ConfirmDialog
