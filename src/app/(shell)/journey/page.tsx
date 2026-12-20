@@ -10,6 +10,11 @@ import { requireJourneyReadyUser } from "@/lib/route-guards";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server-client.ts";
 
 import { ResumeSessionButton } from "@/app/journey/resume-session-button.tsx";
+import { LibraryScreen } from "@/components/screens/LibraryScreen.tsx";
+import type { LibraryData } from "@/components/screens/LibraryScreen.tsx";
+import { errorForLog } from "@/lib/error-log";
+import { loadJourneyOverviews } from "@/lib/journey-overview";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 function formatDateTime(value: string) {
   // Server Componentで実行されるため、実行環境のタイムゾーンに依存させず明示的にJSTで表示する。
@@ -41,13 +46,30 @@ type IncompleteRow = {
 
 type Row = CompletedRow | IncompleteRow;
 
+/**
+ * /journey（Library）。UI_FLAGS.homeLibrary が true なら刷新後の一覧（A2）、false なら刷新前の表。
+ * どちらも読み取りだけで、ガード（requireJourneyReadyUser）は同じ。
+ */
 export default async function JourneyListPage() {
   const user = await requireJourneyReadyUser();
+  if (!UI_FLAGS.homeLibrary) return <LegacyJourneyList userId={user.id} />;
 
+  let data: LibraryData;
+  try {
+    data = { kind: "loaded", overviews: await loadJourneyOverviews(createSupabaseServiceRoleClient(), user.id) };
+  } catch (cause) {
+    console.error("Failed to load library", errorForLog(cause));
+    data = { kind: "error" };
+  }
+  return <LibraryScreen data={data} />;
+}
+
+/** 刷新前の Journey 一覧（表）。homeLibrary を false にしたときだけ使う。 */
+async function LegacyJourneyList({ userId }: { userId: string }) {
   const db = createSupabaseServiceRoleClient();
   const [journeys, recordingSessions] = await Promise.all([
-    listJourneys(db, user.id),
-    listRecordingSessions(db, user.id),
+    listJourneys(db, userId),
+    listRecordingSessions(db, userId),
   ]);
 
   // 記録を最後まで終えずタブを閉じた場合や、Journey作成APIの呼び出しだけ失敗した場合、
