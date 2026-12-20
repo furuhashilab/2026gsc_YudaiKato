@@ -42,10 +42,25 @@ const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
   global: { fetch: readOnlyFetch },
 });
 
+/**
+ * 1 回に読む件数。Supabase の API は 1 回の応答の行数に上限（Max rows、既定 1000）があり、
+ * limit を大きくしても切れる（1000 件を超える位置サンプルが比べられていなかった）。range でページに分け、
+ * 空のページが返るまで読む。並び順に id を加え、ページの境目で行が抜けたり重複したりしないようにする。
+ */
+const PAGE_SIZE = 1000;
+
 async function rows<T>(table: string, columns: string, sessionColumn: string, sessionId: string, order: string): Promise<T[]> {
-  const { data, error } = await db.from(table).select(columns).eq(sessionColumn, sessionId).order(order).limit(5_000);
-  if (error) throw new Error(`${table}: ${error.message}`);
-  return data as T[];
+  const all: T[] = [];
+  for (let from = 0; ; ) {
+    const { data, error } = await db.from(table).select(columns).eq(sessionColumn, sessionId)
+      .order(order).order("id").range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    const page = (data ?? []) as T[];
+    if (page.length === 0) break;
+    all.push(...page);
+    from += page.length;
+  }
+  return all;
 }
 
 const ms = (value: string | null) => (value === null ? null : Date.parse(value));
