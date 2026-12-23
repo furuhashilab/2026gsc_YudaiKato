@@ -1,28 +1,23 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { firstTransportMode, journeyDisplayName, journeyDistanceM } from "../journey-display/index.ts";
+import { firstTransportMode, journeyDisplayName } from "../journey-display/index.ts";
 import { listJourneys } from "../journeys/index.ts";
 import type { Journey } from "../journeys/index.ts";
-import { listLocationSamplesBySession } from "../location-samples/index.ts";
 import { listRecordingSessions } from "../recording-sessions/index.ts";
 import type { RecordingSessionStatus } from "../recording-sessions/index.ts";
 import type { TransportMode } from "../transport-segments/index.ts";
-
-import { buildRouteThumbnail } from "./route-thumbnail.ts";
-import type { RouteThumbnail } from "./route-thumbnail.ts";
 
 /**
  * Home・Library の一覧に出す値をまとめて読む（読み取りだけ。研究データは変更しない）。
  *
  * - 結合済みか（join_runs があるか）・最初の移動手段・取得した曲数は、Journey ごとではなく
  *   セッション／Journey の ID でまとめて 1 回ずつ問い合わせる（刷新前は Journey ごとに件数を 2 回問い合わせていた）。
- * - 距離とサムネイルには位置サンプルが要るため、Journey ごとに listLocationSamplesBySession で読む（全件をページで読む）。
- *   同時に読む数は OVERVIEW_SAMPLE_CONCURRENCY までに抑える。読んだ座標はサーバーで SVG のパスにし、ブラウザには送らない。
+ * - 経路の図（SVG）と距離は、ここでは読まない（位置サンプルを読まない）。Home は直近 1 件だけ loadRouteSummary で読み、
+ *   Library は行が画面に見えたときに GET /api/journeys/[id]/route-summary で 1 件ずつ読む（route-summary.ts）。
  * - 取得した曲数は、刷新前の Library・Saved と同じく confirmed の listening_events の件数（開始時刻不明を含む。§3.4）。
  * - 呼び出し側で本人の userId を渡すこと（service role のクライアントで読むため、user_id で絞る）。
  */
 
-export const OVERVIEW_SAMPLE_CONCURRENCY = 8;
 /** .in() に渡す ID の数の上限（URL の長さを抑える）。 */
 const IN_CHUNK_SIZE = 100;
 const PAGE_SIZE = 1000;
@@ -35,11 +30,9 @@ export type JourneyOverview = {
   startedAt: string;
   endedAt: string | null;
   firstTransportMode: TransportMode | null;
-  distanceM: number;
   trackCount: number;
   /** 結合（join_runs）が 1 回でも行われたか。false なら「未結合」。 */
   joined: boolean;
-  thumbnail: RouteThumbnail;
 };
 
 /** journeys に行が無いセッション（記録が最後まで終わらなかった、または Journey の作成だけ失敗した）。 */
@@ -96,19 +89,6 @@ async function selectAllIn<T>(
   return rows;
 }
 
-async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await fn(items[index]);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-}
-
 export async function loadJourneyOverviews(
   db: SupabaseClient,
   userId: string,
@@ -130,9 +110,8 @@ export async function loadJourneyOverviews(
   const journeyIds = journeys.map((journey) => journey.id);
   const sessionIds = journeys.map((journey) => journey.sessionId);
 
-  // 位置サンプル（距離・サムネイル用）と、まとめて読む 3 つの問い合わせを並行して読む。
-  // 位置サンプルの要約（距離とサムネイル）だけを残し、サンプルそのものは保持しない。
-  const [joinRuns, transportSegments, listeningEvents, sampleSummaries] = await Promise.all([
+  // まとめて読む 3 つの問い合わせを並行して読む。
+  const [joinRuns, transportSegments, listeningEvents] = await Promise.all([
     selectAllIn<{ journey_id: string }>(db, "join_runs", "journey_id", "journey_id", journeyIds),
     selectAllIn<{ session_id: string; mode: TransportMode; started_at: string }>(
       db, "transport_segments", "session_id, mode, started_at", "session_id", sessionIds,
@@ -142,10 +121,6 @@ export async function loadJourneyOverviews(
       db, "listening_events", "session_id", "session_id", sessionIds,
       { equals: { status: "confirmed" } },
     ),
-    mapWithConcurrency(journeys, OVERVIEW_SAMPLE_CONCURRENCY, async (journey) => {
-      const samples = await listLocationSamplesBySession(db, journey.sessionId);
-      return { distanceM: journeyDistanceM(samples), thumbnail: buildRouteThumbnail(samples) };
-    }),
   ]);
 
   const joinedJourneyIds = new Set(joinRuns.map((row) => row.journey_id));
@@ -160,7 +135,7 @@ export async function loadJourneyOverviews(
     trackCountBySession.set(row.session_id, (trackCountBySession.get(row.session_id) ?? 0) + 1);
   }
 
-  const overviews = journeys.map((journey, index): JourneyOverview => {
+  const overviews = journeys.map((journey): JourneyOverview => {
     const mode = firstTransportMode(segmentsBySession.get(journey.sessionId) ?? []);
     return {
       kind: "journey",
@@ -170,10 +145,8 @@ export async function loadJourneyOverviews(
       startedAt: journey.startedAt,
       endedAt: journey.endedAt,
       firstTransportMode: mode,
-      distanceM: sampleSummaries[index].distanceM,
       trackCount: trackCountBySession.get(journey.sessionId) ?? 0,
       joined: joinedJourneyIds.has(journey.id),
-      thumbnail: sampleSummaries[index].thumbnail,
     };
   });
 

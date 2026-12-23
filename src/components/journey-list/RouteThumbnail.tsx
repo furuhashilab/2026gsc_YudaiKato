@@ -1,11 +1,13 @@
 import { MapPinOff } from "lucide-react";
 
-import { THUMBNAIL_SIZE } from "@/lib/journey-overview";
-import type { RouteThumbnail as RouteThumbnailData } from "@/lib/journey-overview";
+// クライアントの部品（LazyJourneyLink）からも使うため、サーバー側の読み込み処理を含む index ではなく、計算のファイルから読む。
+import { THUMBNAIL_SIZE } from "@/lib/journey-overview/route-thumbnail.ts";
+import type { RouteThumbnail as RouteThumbnailData } from "@/lib/journey-overview/route-thumbnail.ts";
 
 import styles from "./journey-list.module.css";
 
-type Props = { thumbnail: RouteThumbnailData; size?: "small" | "large" };
+/** pending：経路をまだ読み込んでいない（または読み込めなかった）。枠だけを出す（「位置なし」と誤って見せない）。 */
+type Props = { thumbnail: RouteThumbnailData | "pending"; size?: "small" | "large" };
 
 /**
  * 経路のサムネイル（仕様書 §5.3）。座標から作った SVG だけで描き、地図タイルや MapLibre は使わない。
@@ -14,6 +16,7 @@ type Props = { thumbnail: RouteThumbnailData; size?: "small" | "large" };
  */
 export function RouteThumbnail({ thumbnail, size = "small" }: Props) {
   const className = `${styles.thumbnail} ${size === "large" ? styles.thumbnailLarge : ""}`;
+  if (thumbnail === "pending") return <span className={className} aria-hidden="true" />;
   if (thumbnail.kind === "empty") {
     return (
       <span className={`${className} ${styles.thumbnailEmpty}`} aria-hidden="true">
