@@ -1,5 +1,5 @@
 import { formatDistanceKm } from "@/lib/journey-display";
-import type { JourneyOverview } from "@/lib/journey-overview";
+import type { JourneyOverview, RouteSummary } from "@/lib/journey-overview";
 import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 /** Home・Library の表示用の書式。サーバーで描くため、タイムゾーンは日本時間に固定する。 */
@@ -31,9 +31,9 @@ export function formatTrackCount(journey: Pick<JourneyOverview, "joined" | "trac
   return journey.joined ? `${journey.trackCount}曲` : "未結合";
 }
 
-export function formatJourneyDistance(journey: Pick<JourneyOverview, "distanceM" | "thumbnail">): string | null {
+export function formatJourneyDistance(route: RouteSummary): string | null {
   // 位置サンプルが無い Journey は距離を出さない（0 km と誤って見せない）。
-  return journey.thumbnail.kind === "empty" ? null : formatDistanceKm(journey.distanceM);
+  return route.thumbnail.kind === "empty" ? null : formatDistanceKm(route.distanceM);
 }
 
 /** Journey の詳細へのリンク。Detail を止めているときは刷新前の地図ページ。 */

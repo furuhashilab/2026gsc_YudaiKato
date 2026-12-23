@@ -16,26 +16,26 @@ import { AppShell } from "@/components/shell/AppShell.tsx";
 import { EmptyState } from "@/components/ui/EmptyState.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
-import type { JourneyOverview } from "@/lib/journey-overview";
+import type { JourneyOverview, RouteSummary } from "@/lib/journey-overview";
 
 import styles from "./screens.module.css";
 
 /** Home に出すデータ。A2 を止めているとき（UI_FLAGS.homeLibrary が false）は渡さない。 */
 export type HomeData =
-  | { kind: "loaded"; latest: JourneyOverview | null; recordingSessionId: string | null }
+  | { kind: "loaded"; latest: { journey: JourneyOverview; route: RouteSummary } | null; recordingSessionId: string | null }
   | { kind: "error" };
 
 function todayLabel(): string {
   return new Date().toLocaleDateString("ja-JP", { timeZone: "Asia/Tokyo", month: "long", day: "numeric", weekday: "short" });
 }
 
-function LatestJourney({ journey }: { journey: JourneyOverview }) {
+function LatestJourney({ journey, route }: { journey: JourneyOverview; route: RouteSummary }) {
   const duration = formatJourneyDuration(journey.startedAt, journey.endedAt);
-  const distance = formatJourneyDistance(journey);
+  const distance = formatJourneyDistance(route);
   return (
     <article className={listStyles.latest}>
       <Link href={journeyDetailHref(journey.id)} className={listStyles.latestLink}>
-        <RouteThumbnail thumbnail={journey.thumbnail} size="large" />
+        <RouteThumbnail thumbnail={route.thumbnail} size="large" />
         <div>
           <h3 className={listStyles.latestTitle}>{journey.name}</h3>
           <p className={listStyles.itemMeta}>{formatJourneyDateTime(journey.startedAt)}</p>
@@ -114,7 +114,7 @@ export function HomeScreen({ data }: { data?: HomeData }) {
                   すべて見る<ChevronRight size={18} aria-hidden="true" />
                 </Link>
               </div>
-              <LatestJourney journey={data.latest} />
+              <LatestJourney journey={data.latest.journey} route={data.latest.route} />
             </section>
           ) : (
             <EmptyState
