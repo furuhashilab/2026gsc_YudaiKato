@@ -11,6 +11,8 @@
  * 使い方：
  *   node --experimental-strip-types e2e/record-flow.mts <old|new> <baseUrl> <出力 JSON>
  *   例：node --experimental-strip-types e2e/record-flow.mts old http://localhost:3000 /tmp/old.json
+ *   baseUrl にはブランチのプレビュー（https://2026gsc-yudai-kato-git-…-yudai1206s-projects.vercel.app）も使える。
+ *   そのときは .env.preview-bypass.local の秘密で保護を通り、プレビューの Supabase の接続先が開発用であることを確かめてから動く。
  *
  * 操作（両方で同じ。所要約 50 秒。送信の 30 秒タイマーが 1 回は動くようにしている）：
  *   1. 開始前に移動手段「徒歩」、気分「happy」を選ぶ
@@ -24,7 +26,7 @@ import { createServerClient } from "@supabase/ssr";
 import { chromium } from "playwright-core";
 import type { Page, Request } from "playwright-core";
 
-import { assertDevTarget, assertLocalBaseUrl, Normalizer, readDevEnv } from "./lib.mts";
+import { allowPreviewAccess, assertDevTarget, assertTargetApp, Normalizer, readDevEnv } from "./lib.mts";
 
 type Variant = "old" | "new";
 const [variantArg, baseUrlArg, outPath] = process.argv.slice(2);
@@ -33,8 +35,9 @@ if ((variantArg !== "old" && variantArg !== "new") || !baseUrlArg || !outPath) {
   process.exit(2);
 }
 const variant: Variant = variantArg;
-const base = assertLocalBaseUrl(baseUrlArg);
 assertDevTarget();
+const target = await assertTargetApp(baseUrlArg);
+const base = target.base;
 const env = readDevEnv();
 
 /** 画面ごとのボタンの名前（気分と移動手段のボタンは新旧で同じ部品）。 */
@@ -75,6 +78,7 @@ try {
     permissions: ["geolocation"],
     baseURL: base.origin,
   });
+  await allowPreviewAccess(context, target);
   await context.addCookies(await authCookies());
   const page = await context.newPage();
 
