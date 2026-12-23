@@ -14,7 +14,8 @@
 | migration が Supabase の外側に依存するもの | `auth.users` への外部キーと、ユーザー作成時に `profiles` を作るトリガー（`mwm_on_auth_user_created`）。拡張は `btree_gist`（extensions スキーマ）だけ。Storage・cron は使っていない |
 | 開発用 DB（比べる基準） | Postgres 17.12。public のポリシー 38 件。public のテーブル権限は anon 0・authenticated 38・service_role 112（新しい本番で同じになることを確かめる。§1 の手順 7） |
 | SQL テスト | `supabase/tests/` の 10 件。すべて `BEGIN … ROLLBACK` で、DB に何も残さない |
-| 確認メール | `/auth` の登録は `signUp` で、`emailRedirectTo` は `<サイトの URL>/auth/callback`。コールバックは `exchangeCodeForSession`（PKCE。登録したのと同じブラウザで開く必要がある） |
+| 登録の流れ | `/auth` の登録は `signUp`（`emailRedirectTo` は `<サイトの URL>/auth/callback`）。**本番はメール確認がオフ**（ソウル・東京とも。§2）なので、`signUp` がそのままログイン状態を返し、確認メールは送られず、`/auth/callback` も通らない。刷新後の画面（`UI_FLAGS.onboarding`）はログイン状態になると `/` へ移り、ガードが同意 → 音楽連携へ送る。登録のあとの「確認メールを送信しました」の表示は、ログイン状態が返らなかったときだけ出すように直す（別の PR） |
+| アプリが送るメール | なし。マジックリンク・OTP・パスワードの再設定・メールアドレスの変更は、アプリに画面が無い（`signInWithOtp`・`resetPasswordForEmail`・`updateUser` を使っていない）。そのため、ソウルの Site URL が `http://localhost:3000`、Redirect URLs が空でも、パスワードでの登録・ログインには影響がなかった |
 | パスワード | 画面の入力は 6 文字以上（`minLength={6}`）。Auth の最小文字数を 6 より大きくすると、画面の案内と食い違う |
 
 ## 1. 手順と担当
@@ -36,6 +37,7 @@
 | 10 | 本人 | **Vercel の Production の環境変数**を変える（§4）。Production だけの行であることを確かめてから編集する。Preview・Development には触れない | 3 つの値が東京 |
 | 11 | 本人 | **main の再デプロイ**（Redeploy、「Use existing Build Cache」は外す。`NEXT_PUBLIC_` の値はビルドのときに埋め込まれるため）。Ready の時刻を控える | Production が Ready |
 | 12 | 本人＋Claude | **動作確認**（§1.1） | すべて OK |
+| 12.5 | 本人 | 開発用（ムンバイ）の Confirm email も**オフ**にそろえる（統合テストの新規登録の手順を、本番と同じ流れで確かめるため） | 開発用でも登録するとそのままログインする |
 | 13 | Claude | `migrate` のファイルの扱い：本人に削除をお願いする（DB のパスワードを含むため）。production-changes-log の行（§7）とドキュメントの更新の PR | PR |
 | 14 | Claude | #46 を hnd1 に変えて確かめ直す（§6）→ #46・#47 をマージ | 本人のマージ |
 
@@ -49,38 +51,57 @@
 |---|---|---|---|
 | V1 | 本人 | 公開されている JS の確認（`docs/production-api-key-migration.md` の 4-2 のコマンド） | secret キー 0、publishable キー 1 以上、従来の JWT キー 0 |
 | V2 | Claude | 公開されている JS に埋め込まれた Supabase の接続先が、東京の ref だけで、ソウルの ref が無い（件数だけ出す） | 東京だけ |
-| V3 | 本人 | **本人のアカウントを作り直す**（ソウルのユーザーは移さないため）：Welcome → 登録 → **確認メールが届く** → 同じブラウザでリンク → 同意 v3 → ListenBrainz のユーザー名 | すべて通る。メールの送信元・リンク先が本番の URL |
+| V3 | 本人 | **本人のアカウントを作り直す**（ソウルのユーザーは移さないため）：Welcome → 登録（メールアドレスとパスワード）→ そのままログインして同意へ → 同意 v3 → ListenBrainz のユーザー名 → Home | すべて通る。「確認メールを送信しました」が出ない（直したあと）。メールは届かない（送られない） |
 | V4 | 本人 | 短い記録（iPhone、10 分以上、Spotify で 2 曲以上）→ Saved → Detail → Library・Home | 取り込み・結合・地図・経路の図が出る |
 | V5 | Claude | V4 の記録を `scripts/prod-readonly/pilot-check.mts <session_id>` で確かめる（本人が実行を指示したとき） | 位置・曲・join_results・気分・移動手段・天気が揃う |
 | V6 | 本人 | Vercel の Logs（Production） | V3・V4 の間に `Invalid API key`・401・500 がない |
-| V7 | 本人 | 参加者と同じ条件のメールアドレス（Supabase のチームに入っていないもの）で登録し、確認メールが届くか | 届く（§2 の SMTP を参照） |
+| V7 | 本人 | ログアウト → 同じメールアドレスとパスワードでログイン。もう一度「登録」を選ぶと、登録済みのエラーになる | ログインできる。二重に登録されない |
 
 ## 2. ソウルから東京に写す設定
 
-### 2.1 一覧
+### 2.1 一覧（ソウルの値は本人が 2026-12-23 に控えた。スクリーンショットは本人の手元）
 
-| 区分 | 項目（ダッシュボードの場所） | 写し方・注意 | ソウルの値 | 東京の値 |
-|---|---|---|---|---|
-| URL | Site URL（Authentication → URL Configuration） | 本番の URL（`https://2026gsc-yudai-kato.vercel.app`）。確認メールのリンクの既定の戻り先 | | |
-| URL | Redirect URLs（同上） | 少なくとも `https://2026gsc-yudai-kato.vercel.app/auth/callback`。**プレビューの URL は入れない**（プレビューは開発用 DB を使う） | | |
-| メール確認 | Confirm email（Authentication → Sign In / Providers → Email） | 有効（今のアプリは「確認メールを送信しました」と案内する） | | |
-| メール確認 | Secure email change、Secure password change | ソウルと同じにする | | |
-| プロバイダー | Email 以外のプロバイダー、匿名サインイン | 無効（アプリはメールとパスワードだけ） | | |
-| パスワード | 最小文字数、必要な文字の種類 | **6 文字以下**にする（画面は 6 文字以上で案内している） | | |
-| メール送信 | **SMTP**（Authentication → Emails → SMTP Settings） | **最重要**。Supabase の既定のメール送信は、プロジェクトのチームのメンバー宛てにしか届かず、送れる数もごく少ない。参加者に確認メールを届けるには、独自の SMTP が要る。ソウルで設定していれば、同じ送信元（ホスト・ポート・ユーザー・送信者名・送信元アドレス）を写す。パスワードは送信サービス側で確かめる（ダッシュボードには表示されない）。ソウルで設定していなければ、参加者の募集の前に決める必要がある（V7 で確かめる） | | |
-| メール送信 | Rate limits（Authentication → Rate Limits） | 確認メールの 1 時間あたりの数など。ソウルと同じか、参加者 5 人の登録に足りる値 | | |
-| テンプレート | Email Templates：Confirm signup、Magic Link、Reset Password、Change Email Address、Invite user | 変えていたものだけ写す（件名と本文。`{{ .ConfirmationURL }}` を残す）。変えていなければ既定のまま | | |
-| セッション | JWT の有効期限、Refresh token の再利用の検出・間隔、セッションの時間制限（Authentication → Sessions） | ソウルと同じにする | | |
-| 保護 | CAPTCHA、Leaked password protection（使える場合）、MFA | ソウルと同じにする（アプリは CAPTCHA・MFA に対応していないので無効のはず） | | |
-| フック | Auth Hooks | 使っていなければ無し | | |
-| Data API | Settings → Data API：有効、公開するスキーマ `public`、Max rows | Max rows はソウルと同じ（既定 1000）。コードはページで全件を読むので、1000 より小さくても動く | | |
-| Database | Postgres のバージョン | 開発用は 17.12。新しいプロジェクトの既定が違う場合は記録する（migration と SQL テストで確かめる） | | |
-| Database | SSL の強制、ネットワークの制限 | ソウルと同じにする | | |
+| 区分 | 項目（ダッシュボードの場所） | ソウルの値 | 東京に設定する値 |
+|---|---|---|---|
+| URL | Site URL（Authentication → URL Configuration） | `http://localhost:3000` | `https://2026gsc-yudai-kato.vercel.app` |
+| URL | Redirect URLs（同上） | 空 | `https://2026gsc-yudai-kato.vercel.app/**` の 1 件だけ（localhost・プレビューの URL は入れない） |
+| 登録 | Allow new users to sign up（Authentication → Sign In / Providers → User Signups） | オン | オン |
+| 登録 | Confirm email（同上） | **オフ** | **オフ**（登録するとそのままログインする） |
+| Email | Email provider | オン | オン |
+| Email | Secure email change | オン | オン |
+| Email | Secure password change | オフ | オフ |
+| Email | Require current password（パスワード変更時） | オフ | オフ |
+| Email | Prevent use of leaked passwords | オフ | オフ |
+| Email | Minimum password length | 6 | 6（画面の案内も 6 文字以上） |
+| Email | Password requirements | なし | なし |
+| Email | Magic links / email OTP | オン | オン（アプリは使っていない） |
+| Email | Email OTP expiration | 3600 秒 | 3600 秒 |
+| Email | Email OTP length | 8 | 8 |
+| メール送信 | 独自の SMTP（Authentication → Emails → SMTP Settings） | オフ（Supabase の既定。送信の上限 2 通/時） | オフ。メール確認がオフで、アプリはメールを送る操作を持たないため、参加者の登録には要らない |
+| Rate Limits | sign-in・sign-up・token verification ほか（Authentication → Rate Limits） | 既定値（sign-in 150/5分、token verification 30/5分、sign-up など 30/5分） | 既定値のまま |
+| テンプレート | Email Templates | （メールを送らないので比べない） | 既定のまま |
+| Data API | Settings → Data API：有効、公開するスキーマ `public`、Max rows | 本人が確認 | ソウルと同じ（Max rows は既定 1000。コードはページで全件を読むので小さくても動く） |
+| Database | Postgres のバージョン | 本人が確認 | 記録する（開発用は 17.12。migration と SQL テストで確かめる） |
 
-### 2.2 確認の仕方
+- **メール確認がオフであることの影響**：入力したメールアドレスが本人のものかを確かめない。パスワードの再設定の画面も無いため、参加者がメールアドレスやパスワードを打ち間違えたまま登録すると、本人では直せない（研究実施者がダッシュボードで対応する）。参加者への案内で「登録したメールアドレスとパスワードを控える」と伝える。
+
+### 2.2 東京での設定の手順（本人）
+
+1. Supabase のダッシュボードで**東京のプロジェクト**を開く（プロジェクト名とリージョン Tokyo を確かめる）。
+2. Authentication → **URL Configuration**
+   - Site URL に `https://2026gsc-yudai-kato.vercel.app` を入れて Save。
+   - Redirect URLs の「Add URL」で `https://2026gsc-yudai-kato.vercel.app/**` を 1 件追加して Save。ほかの URL は入れない。
+3. Authentication → **Sign In / Providers**
+   - User Signups：Allow new users to sign up を**オン**、Confirm email を**オフ**にして Save。
+   - Email（プロバイダーの行を開く）：Enable Email provider オン、Secure email change オン、Secure password change オフ、Require current password オフ、Prevent use of leaked passwords オフ、Minimum password length 6、Password requirements なし、Email OTP expiration 3600、Email OTP length 8。Save。
+4. Authentication → **Emails** → SMTP Settings：独自の SMTP はオフのまま（触れない）。
+5. Authentication → **Rate Limits**：既定値のままであることを見るだけ（触れない）。
+6. 各画面をもう一度開き、上の表の「東京に設定する値」と同じであることを、ソウルのスクリーンショットと見比べる。
+
+### 2.3 確認の仕方
 
 - **ダッシュボード**（必須）：ソウルを止める前に、上の各画面を開き、値を表に書くか、画面を保存する。東京に写したあと、同じ画面で見比べる。
-- **管理 API で違いを出す**（任意、Claude）：本人が Supabase の Personal Access Token を作り、`.env.supabase-pat.local`（git の対象外）に保存する。Claude が読み取りだけのスクリプトで、両方のプロジェクトの Auth の設定（`GET /v1/projects/{ref}/config/auth`）を読み、**値が違う項目の名前だけ**を出す。秘密の項目（SMTP のパスワード、キー類）は比べない・出さない。ソウルを止める前に、ソウルの分を読んでおく必要がある（止めたあとは読めない可能性がある）。終わったら Token を削除する。
+- **管理 API で違いを出す**（行わない。本人がソウルの設定をスクリーンショットで控えたため。参考として残す）：本人が Supabase の Personal Access Token を作り、`.env.supabase-pat.local`（git の対象外）に保存する。Claude が読み取りだけのスクリプトで、両方のプロジェクトの Auth の設定（`GET /v1/projects/{ref}/config/auth`）を読み、**値が違う項目の名前だけ**を出す。秘密の項目（SMTP のパスワード、キー類）は比べない・出さない。ソウルを止める前に、ソウルの分を読んでおく必要がある（止めたあとは読めない可能性がある）。終わったら Token を削除する。
 
 ## 3. 本番の接続先・ref に依存している箇所
 
@@ -118,9 +139,36 @@
 
 ## 5. ソウルを止める前に書き出すもの（任意）
 
+**決定（本人、2026-12-23）：B（件数だけ記録する）。** 結果は §5.1。
+
 - **A. 何もしない**：ソウルは一時停止して残すので、必要になれば再開して読める（再開できる期間のうち）。
 - **B. 件数だけ記録する**（おすすめ、Claude、本人の指示のあとで）：本番の読み取り専用のスクリプトで、各テーブルの行数とパイロットの記録の日時の範囲だけを出し、production-changes-log の移行の行に「ソウルに残したもの」として書く。座標・曲名・ユーザー情報は出さない。
-- **C. データを書き出す**：本人の試験運用の記録を、読み取りだけで JSON か CSV に書き出し、リポジトリの外（本人の端末の暗号化された場所）に保存する。位置情報を含むので、リポジトリ・共有のフォルダには置かない。保存期間は同意文と同じく 2027-03-31 まで。再開できる期間を過ぎても、パイロットの記録を見返したいときに使う。
+- **C. データを書き出す**（行わない）：本人の試験運用の記録を、読み取りだけで JSON か CSV に書き出し、リポジトリの外（本人の端末の暗号化された場所）に保存する。位置情報を含むので、リポジトリ・共有のフォルダには置かない。保存期間は同意文と同じく 2027-03-31 まで。再開できる期間を過ぎても、パイロットの記録を見返したいときに使う。
+
+### 5.1 ソウルに残したもの（2026-12-23、読み取りだけで数えた）
+
+| テーブル | 行数 |
+|---|---|
+| auth.users | 1 |
+| profiles | 1 |
+| music_accounts | 2 |
+| research_consents | 1 |
+| consent_events | 3（granted：v1・v2・v3 が 1 件ずつ） |
+| recording_sessions | 15（completed 13、recording 2） |
+| location_samples | 1,566 |
+| transport_segments | 0 |
+| mood_responses | 0 |
+| weather_observations | 0 |
+| tracks | 13 |
+| track_external_ids | 10 |
+| listening_events | 9 |
+| journeys | 11 |
+| join_runs | 24 |
+| join_results | 21 |
+| analysis_eligible_journeys（ビュー） | 0 |
+
+- 記録の日時（recording_sessions・journeys の started_at、JST）：2026-09-26 16:56 〜 2026-11-29 14:36。すべて本人のパイロット・試験運用の記録で、収集データには含めない。
+- 数えたスクリプトは GET・HEAD 以外の要求と、ソウル以外のホストへの要求を送る前に止める。座標・曲名・ユーザー情報は出していない。
 
 ## 6. PR #46 の地域を hnd1 にする変更（移行のあとで行う）
 
