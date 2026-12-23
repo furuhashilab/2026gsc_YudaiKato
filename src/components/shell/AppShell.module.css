@@ -109,6 +109,12 @@
   .sidebarLink:hover { color: var(--color-text-primary); background: var(--color-background); }
   .sidebarLink[aria-current="page"] { color: var(--color-text-primary); background: var(--color-background); font-weight: 600; }
   .sidebarAction { margin-top: auto; }
+  /*
+   * サイドバーの幅（232px − 左右の余白）では、PrimaryButton の左右の余白（24px）だと
+   * 「Journeyをはじめる」（約 142px）が入らず 2 行に折り返す。サイドバーの中だけ余白を 12px にし、折り返さない。
+   * :is(a, button) で PrimaryButton の .button より詳細度を上げる（CSS Modules の読み込み順に依存しない）。
+   */
+  .sidebarAction > :is(a, button) { padding-inline: var(--space-3); white-space: nowrap; }
 }
 
 .bottomNavLink:focus-visible,
