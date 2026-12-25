@@ -968,7 +968,7 @@ Supabaseプロジェクトを作成し、以下を実装した。
 - `supabase/migrations/20260929000000_align_join_results_end_methods.sql`：`join_results`の`end_method`をRecording Sessionの終了方法と整合させるMigration。
 - `supabase/migrations/20260929010000_location_samples_client_sample_id.sql`：`location_samples`にクライアント側で採番した`client_sample_id`を追加し、再送時の重複保存を防止するMigration。
 - `supabase/migrations/20261022000000_add_join_runs.sql`：`join_runs`テーブルを追加し、`join_results`を1件の結合実行（`join_run_id`）に紐づけ直すMigration。`algorithm_version`・`config_snapshot`は`join_results`から`join_runs`側（`algorithm_version`・`algorithm_config`）へ集約した。
-- `/auth`：Supabase Authによるメールアドレス・パスワードでのサインアップ／サインイン、Cookieベースのセッション管理、確認メール経由のコールバック処理（`src/app/auth/callback/route.ts`）。
+- `/auth`：Supabase Authによるメールアドレス・パスワードでのサインアップ／サインイン、Cookieベースのセッション管理、確認メール経由のコールバック処理（`src/app/auth/callback/route.ts`）。本番はメール確認をオフにしているため、登録するとそのままログインし、確認メールとコールバックは使われない（確認メールをオンにした場合に備えて残している）。
 - Recording SessionとJourneyの作成・取得・一覧を行うAPIルート（`src/app/api/recording-sessions`、`src/app/api/journeys`）と、対応するDBアクセス関数（`src/lib/recording-sessions`、`src/lib/journeys`）。
 - `PATCH /api/recording-sessions/[id]`：記録中のRecording Sessionを終了状態へ更新するAPI。
 - `POST /api/location-samples`：位置ログをバッチ保存するAPI。`client_sample_id`により同一サンプルの重複保存を防止する（`src/lib/location-samples`）。
