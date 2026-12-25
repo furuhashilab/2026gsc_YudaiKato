@@ -1,11 +1,14 @@
 /**
- * e2e（記録画面の刷新前後の比較）の共通部分。開発用 Supabase とローカルのアプリにだけ使う。
- * 本番には使わない（check-supabase-target で .env.local が本番と別であることを確かめ、アクセス先も localhost に限る）。
+ * e2e（記録画面の刷新前後の比較）の共通部分。開発用 Supabase と、ローカルのアプリ（または開発用 DB を使う
+ * ブランチのプレビュー。record-flow だけ）に使う。本番には使わない（check-supabase-target で .env.local が本番と
+ * 別であることを確かめ、アクセス先も localhost か、接続先が開発用であることを確かめたプレビューに限る）。
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import type { BrowserContext } from "playwright-core";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -34,6 +37,63 @@ export function assertLocalBaseUrl(baseUrl: string): URL {
     throw new Error(`ローカルのアプリ（localhost）だけを対象にします: ${url.hostname}`);
   }
   return url;
+}
+
+/**
+ * Vercel のブランチのプレビュー（<project>-git-<branch>-<team>.vercel.app）。本番のドメイン
+ * （2026gsc-yudai-kato.vercel.app など、-git- を含まないもの）は対象にしない。
+ */
+const PREVIEW_HOST = /^2026gsc-yudai-kato-git-[a-z0-9-]+-yudai1206s-projects\.vercel\.app$/;
+
+/** プレビューの保護（Vercel Authentication）を通るための秘密。.env.preview-bypass.local（git の対象外）から読む。 */
+function readPreviewBypassSecret(): string {
+  const path = resolve(ROOT, ".env.preview-bypass.local");
+  if (!existsSync(path)) throw new Error(".env.preview-bypass.local がありません（VERCEL_AUTOMATION_BYPASS_SECRET=…）。");
+  const match = readFileSync(path, "utf8").match(/^\s*VERCEL_AUTOMATION_BYPASS_SECRET\s*=\s*["']?([^"'\s]+)/m);
+  if (!match) throw new Error(".env.preview-bypass.local に VERCEL_AUTOMATION_BYPASS_SECRET がありません。");
+  return match[1];
+}
+
+export type TargetApp = { base: URL; kind: "local" | "preview"; bypassSecret: string | null };
+
+/**
+ * 対象のアプリを確かめる：ローカル（localhost）か、開発用 DB を使うブランチのプレビュー。
+ * プレビューのときは、公開されている JS に埋め込まれた Supabase の接続先が .env.local（開発用）と同じことを確かめ、
+ * 違えば止める（プレビューが本番の DB を指していたら、記録を試さない。仕様書 §9.1）。
+ */
+export async function assertTargetApp(baseUrl: string): Promise<TargetApp> {
+  const url = new URL(baseUrl);
+  if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return { base: url, kind: "local", bypassSecret: null };
+  if (url.protocol !== "https:" || !PREVIEW_HOST.test(url.hostname)) {
+    throw new Error(`ローカルか、ブランチのプレビュー（*-git-*.vercel.app）だけを対象にします: ${url.hostname}`);
+  }
+  const secret = readPreviewBypassSecret();
+  const devHost = new URL(readDevEnv().NEXT_PUBLIC_SUPABASE_URL).host;
+  // 秘密はプレビューのホストにだけ送る。
+  const get = async (path: string) => {
+    const response = await fetch(new URL(path, url.origin), { headers: { "x-vercel-protection-bypass": secret } });
+    if (!response.ok) throw new Error(`プレビューを読めません（${response.status}）: ${path}`);
+    return response.text();
+  };
+  const html = await get("/auth");
+  const scripts = [...html.matchAll(/src="(\/_next\/static\/chunks\/[^"]+\.js)"/g)].map((m) => m[1]);
+  const hosts = new Set<string>();
+  for (const script of scripts) {
+    for (const m of (await get(script)).matchAll(/https:\/\/([a-z0-9]{20}\.supabase\.co)/g)) hosts.add(m[1]);
+  }
+  if (hosts.size !== 1 || !hosts.has(devHost)) {
+    throw new Error(`プレビューの Supabase の接続先が開発用と一致しません（${hosts.size} 件見つかった）。中止します。`);
+  }
+  console.log("OK: プレビューの Supabase の接続先は開発用と同じです。");
+  return { base: url, kind: "preview", bypassSecret: secret };
+}
+
+/** プレビューのときだけ、プレビューのホストへの要求に保護を通るヘッダーを足す（ほかのホストには送らない）。 */
+export async function allowPreviewAccess(context: BrowserContext, target: TargetApp): Promise<void> {
+  if (target.kind !== "preview" || !target.bypassSecret) return;
+  const secret = target.bypassSecret;
+  await context.route((url) => url.origin === target.base.origin, (route) =>
+    route.continue({ headers: { ...route.request().headers(), "x-vercel-protection-bypass": secret } }));
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
