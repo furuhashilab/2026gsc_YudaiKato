@@ -19,10 +19,10 @@
  *   false にすると、Home は A1 の枠、/journey は今の表の一覧（ライト固定）に戻る。読み取りだけで、記録の処理には関わらない。
  */
 export const UI_FLAGS = {
-  shell: true,
-  recordingScreen: true,
-  savedScreen: true,
-  detailScreen: true,
-  onboarding: true,
-  homeLibrary: true,
+  shell: false,
+  recordingScreen: false,
+  savedScreen: false,
+  detailScreen: false,
+  onboarding: false,
+  homeLibrary: false,
 } as const;
