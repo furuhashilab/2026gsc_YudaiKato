@@ -106,6 +106,13 @@ export function AuthScreenView(props: Props) {
                 />
                 <span className={styles.hint}>6文字以上</span>
               </label>
+              {signUp && (
+                // メール確認がオフで、パスワードを再設定する画面も無いため、打ち間違えると参加者が自分では直せない。
+                <p className={styles.note}>
+                  {"登録したメールアドレスとパスワードを控えてください。パスワードを再設定する画面はありません。"
+                    + "忘れたときは、研究の担当者に連絡してください。"}
+                </p>
+              )}
               <button type="submit" className={styles.primary} disabled={props.loading}>
                 {props.loading ? "送信しています…" : signUp ? "登録する" : "ログイン"}
               </button>
