@@ -197,5 +197,10 @@
 | 2026-12-23 | 6 | `supabase db push --dry-run` で 9 件（開発用の履歴と同じ並び）を確かめ、適用の直前にもう一度 `--new-prod` が OK のあとで適用。9 件とも成功 |
 | 2026-12-23 | 7 | public のスキーマ（`pg_dump --schema-only --schema=public --no-owner`）が開発用と一致（列の内部の番号 `pg_attver` の 136 行だけが違い、それを除くと差 0 行）。ポリシー 38、テーブル権限 anon 0・authenticated 38・service_role 112、RLS 15/15、`auth.users` のトリガー `mwm_on_auth_user_created`、`btree_gist`（extensions）、migration の履歴 9 件（最後 20261205000000）も一致 |
 | 2026-12-23 | 8 | SQL テスト 10 件すべて成功。実行後も public は 0 行、auth.users は 0 人 |
+| 2026-12-23 | 10〜11（本人） | Vercel の Production の 3 つの環境変数を東京の値に変更（Preview の行は触れていない。`RESEARCH_CONSENT_VERSION` は v3 のまま）。1 回目の Redeploy はプレビューのデプロイを選んでいたため、本番は古いビルドのままだった。main を Build Cache なしで Redeploy し直し、18:35 に Ready（Current） |
+| 2026-12-23 | 13 | `.env.prod-migrate.local` を本人が削除（作業用の一時フォルダにも接続文字列の写しがないことを確認） |
+| 2026-12-23 | V1・V2 | 1 回目（古いビルド）：JS の接続先がソウル（jtic…）、従来の JWT キー 1 件で NG。Redeploy し直したあと：本番のドメインとデプロイの URL が同じ HTML を返し、JS の接続先は東京だけ（`.env.prod-readonly.local` と一致）、ソウル 0、publishable 1、secret 0、従来の JWT 0 で OK |
+| 2026-12-23〜25 | V3・V4（本人） | 新しいアカウントを作り、家の中で約 21 分記録（記録の開始は 12/23（UTC）、最新の取り込みと結合は 12/25）（外は歩いていない。移動手段を 1 回切り替え、画面を 1 回ロック） |
+| 2026-12-25 | V5 | `pilot-check`（本人の指示で実行。GET/HEAD のみ）：セッション completed、同意 granted v3、再生履歴 4 件（すべて ListenBrainz・Spotify 経由、end_minus_duration、整合 4/4）、join_runs v0.3（5 回。最新を使用）、join_results 4 件（matched 4、source_end 4）、気分 開始・終了あり、移動手段 live 2 区間（乗換 1、終了時刻なし 0）、天気 開始・終了とも ok。位置サンプル 109 件（測位時刻なし 0）で、曲区間に入る 86 件と join_results のサンプル数の合計 86 が一致（区間ごとも 4/4）。1000 件を超える読み込みはこの記録では確かめられない（開発用で確認済み）。DB 全体は profiles 1・セッション 1・Journey 1 |
 
 - 手順 6 の `--dry-run` のとき、Supabase CLI の警告（`--db-url` は廃止予定）に東京の ref の全体が表示された（Claude の画面の出力だけ。ファイル・リポジトリには書いていない）。
