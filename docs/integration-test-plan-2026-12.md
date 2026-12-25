@@ -40,10 +40,10 @@ E1〜E3 の old の実行が、recordingScreen・savedScreen・detailScreen・on
 
 | # | ビルドのフラグ | 確かめること | 結果 |
 |---|---|---|---|
-| F1 | homeLibrary だけ false | Home は A1 の枠（直近の Journey なし、開始ボタンあり）。/journey は今の表（ライト固定）で、件数が true のときの一覧と同じ。未完了の行の「結果画面へ」が動く | |
-| F2 | shell だけ false | / は今の技術検証ページ、/journey・/settings/music はタブなしの今の画面、/settings は 404。記録 → 結果画面まで通る（E1 old 相当を 1 回） | |
-| F3 | すべて false | 刷新前と同じ画面の並び。記録 → 結果 → 地図まで通る。**本番で問題が出たときの最終の戻し方**なので、必ず 1 回は通す | |
-| F4 | recordingScreen だけ false（12/22 の切る基準で最も起こりうる組み合わせ） | 今の記録画面から、刷新後の Saved・Detail・Home へ正しく移る | |
+| F1 | homeLibrary だけ false | Home は A1 の枠（直近の Journey なし、開始ボタンあり）。/journey は今の表（ライト固定）で、件数が true のときの一覧と同じ。未完了の行の「結果画面へ」が動く | OK（12/25、#46〜#51 入りの候補。docs/merge-options-2026-12-25.md §2.4） |
+| F2 | shell だけ false | / は今の技術検証ページ、/journey・/settings/music はタブなしの今の画面、/settings は 404。記録 → 結果画面まで通る（E1 old 相当を 1 回） | OK（12/25、同上） |
+| F3 | すべて false | 刷新前と同じ画面の並び。記録 → 結果 → 地図まで通る。**本番で問題が出たときの最終の戻し方**なので、必ず 1 回は通す | OK（12/25。今の main と送信内容・保存行・14 画面の画素まで一致。同 §2.1〜2.3） |
+| F4 | recordingScreen だけ false（12/22 の切る基準で最も起こりうる組み合わせ） | 今の記録画面から、刷新後の Saved・Detail・Home へ正しく移る | OK（12/25、同上 §2.4） |
 
 戻すときの PR：`src/lib/ui-flags.ts` の該当フラグを false にするだけの PR。マージ＝デプロイなので、本番では production-changes-log に記録する。
 
