@@ -1,3 +1,5 @@
+export { journeyEndedAt, journeyEndedAtFromSessions } from "./end-time.ts";
+export type { JourneySessionRef, SessionEnd } from "./end-time.ts";
 export { EARTH_MEAN_RADIUS_M, formatDistanceKm, haversineDistanceM, journeyDistanceM } from "./distance.ts";
 export {
   firstTransportMode,
