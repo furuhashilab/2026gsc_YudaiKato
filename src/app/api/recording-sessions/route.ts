@@ -7,6 +7,7 @@ import {
 } from "@/lib/recording-sessions";
 import { getResearchConsentStatus } from "@/lib/research-consents";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export async function GET() {
   const user = await getAuthenticatedUser();
@@ -19,7 +20,7 @@ export async function GET() {
     const items = await listRecordingSessions(db, user.id);
     return NextResponse.json({ items });
   } catch (cause) {
-    console.error("Failed to list recording sessions", cause);
+    console.error("Failed to list recording sessions", errorForLog(cause));
     return NextResponse.json(
       { error: "Recording Sessionの取得に失敗しました。" },
       { status: 500 },
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ recordingSession }, { status: 201 });
   } catch (cause) {
-    console.error("Failed to create recording session", cause);
+    console.error("Failed to create recording session", errorForLog(cause));
     return NextResponse.json(
       { error: "Recording Sessionの作成に失敗しました。" },
       { status: 500 },

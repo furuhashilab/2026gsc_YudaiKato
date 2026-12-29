@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { ListenBrainzError, listenBrainzUserExists } from "@/lib/listenbrainz";
 import { getListenBrainzAccount, getMusicAccount, upsertListenBrainzUsername } from "@/lib/music-accounts";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 /** ユーザー名の長さの上限（入力ミスや不正な値を弾くための緩い上限）。 */
 const MAX_USERNAME_LENGTH = 64;
@@ -21,7 +22,7 @@ export async function GET() {
     ]);
     return NextResponse.json({ listenbrainz, lastfm });
   } catch (cause) {
-    console.error("Failed to get music accounts", cause);
+    console.error("Failed to get music accounts", errorForLog(cause));
     return NextResponse.json({ error: "音楽サービスの連携情報の取得に失敗しました。" }, { status: 500 });
   }
 }
@@ -50,7 +51,7 @@ export async function PUT(request: Request) {
       );
     }
   } catch (cause) {
-    console.error("ListenBrainz user check failed", { error: String(cause) });
+    console.error("ListenBrainz user check failed", errorForLog(cause));
     const message = cause instanceof ListenBrainzError && cause.code === "rate_limited"
       ? "ListenBrainzが混み合っています。しばらくしてから保存してください。"
       : "ListenBrainzに接続できませんでした。しばらくしてから保存してください。";
@@ -62,7 +63,7 @@ export async function PUT(request: Request) {
     const musicAccount = await upsertListenBrainzUsername(db, user.id, username);
     return NextResponse.json({ musicAccount });
   } catch (cause) {
-    console.error("Failed to save music account", cause);
+    console.error("Failed to save music account", errorForLog(cause));
     return NextResponse.json({ error: "ListenBrainzアカウントの保存に失敗しました。" }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { runJourneyJoin } from "@/lib/journey-join";
 import { getJourney } from "@/lib/journeys";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export async function POST(
   _request: Request,
@@ -35,7 +36,7 @@ export async function POST(
       { status: 201 },
     );
   } catch (cause) {
-    console.error("Failed to join timeline for journey", cause);
+    console.error("Failed to join timeline for journey", errorForLog(cause));
     return NextResponse.json(
       { error: "Journeyの結合処理に失敗しました。" },
       { status: 500 },

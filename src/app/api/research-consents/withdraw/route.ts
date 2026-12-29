@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { withdrawResearchConsent } from "@/lib/research-consents";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * 同意を撤回する（冪等）。既に未同意状態なら何もせず現状を返す。
@@ -20,7 +21,7 @@ export async function POST() {
     const latestEvent = await withdrawResearchConsent(db, user.id);
     return NextResponse.json({ latestEvent }, { status: 200 });
   } catch (cause) {
-    console.error("Failed to withdraw research consent", cause);
+    console.error("Failed to withdraw research consent", errorForLog(cause));
     return NextResponse.json(
       { error: "同意の撤回に失敗しました。" },
       { status: 500 },

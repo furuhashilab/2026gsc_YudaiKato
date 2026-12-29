@@ -1,0 +1,43 @@
+/* 確認画面。globals.css の button 要素スタイル（赤）を上書きするため、色・枠・余白を明示する。 */
+.dialog {
+  width: min(480px, calc(100% - 2 * var(--space-4)));
+  max-width: none;
+  margin: auto;
+  padding: var(--space-6);
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font-family: var(--font-sans);
+  color-scheme: var(--color-scheme);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 45%); }
+
+/* スマホ：画面の下から（片手で押しやすい位置） */
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+    margin: auto 0 0;
+    padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+}
+
+.title { margin: 0 0 var(--space-3); font-size: 18px; line-height: 1.4; }
+.description { margin: 0 0 var(--space-4); color: var(--color-text-secondary); line-height: 1.7; }
+.description p { margin: 0 0 var(--space-2); }
+.error { margin: 0 0 var(--space-4); color: var(--color-danger); }
+.actions { display: grid; gap: var(--space-3); }
+
+.confirm, .cancel {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.confirm { color: var(--color-primary-button-text); background: var(--color-primary-button); border: 1px solid var(--color-primary-button); }
+.cancel { color: var(--color-text-primary); background: transparent; border: 1px solid var(--color-border); }
+.confirm:disabled, .cancel:disabled { opacity: 0.5; cursor: wait; }
+.confirm:focus-visible, .cancel:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { getJourney } from "@/lib/journeys";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 export async function GET(
   _request: Request,
@@ -21,7 +22,7 @@ export async function GET(
     }
     return NextResponse.json({ journey });
   } catch (cause) {
-    console.error("Failed to get journey", cause);
+    console.error("Failed to get journey", errorForLog(cause));
     return NextResponse.json({ error: "Journeyの取得に失敗しました。" }, { status: 500 });
   }
 }

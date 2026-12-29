@@ -4,6 +4,7 @@ import { parseClientTimestamp } from "@/lib/client-time";
 import { loadExtendedCollectionSession } from "@/lib/extended-collection";
 import { parseMoodInput, setMoodResponse } from "@/lib/mood-responses";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 /** PostgreSQLのforeign_key_violation（他セッションの曲を指定した場合など）。 */
 const FOREIGN_KEY_VIOLATION = "23503";
@@ -58,7 +59,7 @@ export async function PUT(
     if ((cause as { code?: unknown })?.code === FOREIGN_KEY_VIOLATION) {
       return NextResponse.json({ error: "この記録の曲ではありません。" }, { status: 400 });
     }
-    console.error("Failed to save mood response", cause);
+    console.error("Failed to save mood response", errorForLog(cause));
     return NextResponse.json({ error: "気分の保存に失敗しました。" }, { status: 500 });
   }
 }

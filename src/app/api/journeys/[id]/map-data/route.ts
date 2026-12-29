@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { journeyEndedAt } from "@/lib/journey-display";
 import { buildGpsTrack, buildSegmentGeometry, selectSamplesInSegment } from "@/lib/journey-map";
 import type { SegmentGeometry } from "@/lib/journey-map";
 import { getJourney } from "@/lib/journeys";
@@ -10,7 +11,9 @@ import { listConfirmedListeningEventsWithTrack } from "@/lib/listening-events";
 import type { ListeningEventWithTrack } from "@/lib/listening-events";
 import { listLocationSamplesBySession } from "@/lib/location-samples";
 import type { LocationSample } from "@/lib/location-samples";
+import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
+import { errorForLog } from "@/lib/error-log";
 
 type SegmentProperties = {
   joinResultId: string;
@@ -65,10 +68,11 @@ export async function GET(
       return NextResponse.json({ error: "Journeyが見つかりません。" }, { status: 404 });
     }
 
-    const [locationSamples, listeningEvents, joinRun] = await Promise.all([
+    const [locationSamples, listeningEvents, joinRun, session] = await Promise.all([
       listLocationSamplesBySession(db, journey.sessionId),
       listConfirmedListeningEventsWithTrack(db, journey.sessionId),
       getLatestJoinRunByJourney(db, journey.id),
+      getRecordingSession(db, user.id, journey.sessionId),
     ]);
 
     const joinResults = joinRun ? await listJoinResultsByJoinRunId(db, joinRun.id) : [];
@@ -100,13 +104,14 @@ export async function GET(
       journey: {
         id: journey.id,
         startedAt: journey.startedAt,
-        endedAt: journey.endedAt,
+        // journeys.ended_at は書き込まれないため、セッションの終了時刻（サーバーの時刻）を返す（journey-display/end-time.ts）。
+        endedAt: journeyEndedAt(journey, session),
       },
       gpsTrack: buildGpsTrack(locationSamples),
       segments,
     });
   } catch (cause) {
-    console.error("Failed to build journey map data", cause);
+    console.error("Failed to build journey map data", errorForLog(cause));
     return NextResponse.json(
       { error: "Journeyの地図データ取得に失敗しました。" },
       { status: 500 },

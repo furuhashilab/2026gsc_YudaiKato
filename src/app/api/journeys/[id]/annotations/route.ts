@@ -11,6 +11,7 @@ import { getRecordingSession } from "@/lib/recording-sessions";
 import { createSupabaseServiceRoleClient, getAuthenticatedUser } from "@/lib/supabase/server-client.ts";
 import { listActiveTransportSegments } from "@/lib/transport-segments";
 import { listWeatherObservations } from "@/lib/weather";
+import { errorForLog } from "@/lib/error-log";
 
 /**
  * 結果画面・移動手段の修正画面で使う、本人申告データ（気分・移動手段）と曲一覧。
@@ -105,7 +106,7 @@ export async function GET(
       })),
     });
   } catch (cause) {
-    console.error("Failed to get journey annotations", cause);
+    console.error("Failed to get journey annotations", errorForLog(cause));
     return NextResponse.json({ error: "記録の詳細の取得に失敗しました。" }, { status: 500 });
   }
 }

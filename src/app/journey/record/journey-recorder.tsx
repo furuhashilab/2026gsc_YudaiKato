@@ -7,6 +7,8 @@ import type { User } from "@supabase/supabase-js";
 import { GPS_STALE_WARNING_MS, isGpsStale } from "@/lib/gps-coverage";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser-client.ts";
 import type { TransportMode } from "@/lib/transport-segments";
+import { RecordingScreenView } from "@/components/recording/RecordingScreenView.tsx";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 import { MoodPicker } from "../mood-picker.tsx";
 import type { MoodValue } from "../mood-picker.tsx";
@@ -590,6 +592,37 @@ export function JourneyRecorder({ extendedCollection }: Props) {
     recording && now !== null && recordingStartedAtMs !== null &&
     isGpsStale(now.getTime(), lastSampleAtMs, recordingStartedAtMs);
   const annotationsEditable = phase === "idle" || phase === "recording";
+
+  // 刷新後の表示（A6）。上の状態・処理はそのまま使い、表示だけを RecordingScreenView に任せる。
+  // UI_FLAGS.recordingScreen が false なら、下の刷新前の表示（変更なし）になる。
+  if (UI_FLAGS.recordingScreen) {
+    return (
+      <RecordingScreenView
+        phase={phase}
+        authChecked={authChecked}
+        signedIn={user !== null}
+        hasSession={startedAt !== null}
+        elapsedMs={elapsedMs}
+        sampleCount={sampleCount}
+        gpsStale={gpsStale}
+        gpsError={gpsError}
+        uploadWarning={uploadWarning}
+        annotationWarning={annotationWarning}
+        error={error}
+        wakeLockStatus={wakeLockStatus}
+        extendedCollection={extendedCollection}
+        transportMode={transportMode}
+        startMood={startMood}
+        annotationsEditable={annotationsEditable}
+        canStart={canStart}
+        canFinish={canFinish}
+        onStart={() => void startRecording()}
+        onFinish={() => void finishRecording()}
+        onSelectTransport={selectTransportMode}
+        onChangeStartMood={changeStartMood}
+      />
+    );
+  }
 
   return (
     <>

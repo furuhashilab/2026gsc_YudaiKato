@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser-client.ts";
+import { AuthScreenView } from "@/components/onboarding/AuthScreenView.tsx";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -41,13 +43,18 @@ export default function AuthPage() {
           const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
           if (signInError) throw signInError;
         } else {
-          const { error: signUpError } = await supabase.auth.signUp({
+          const { data, error: signUpError } = await supabase.auth.signUp({
             email,
             password,
             options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
           });
           if (signUpError) throw signUpError;
-          setMessage("確認メールを送信しました。メール内のリンクからログインを完了してください。");
+          // 本番・開発用はメール確認がオフで、signUp がそのままログイン状態（session）を返す。
+          // そのときは確認メールは送られないので案内を出さない（刷新後の画面は / へ移る）。
+          // メール確認がオンのときだけ session が null になり、確認メールの案内を出す。
+          if (!data.session) {
+            setMessage("確認メールを送信しました。メール内のリンクからログインを完了してください。");
+          }
         }
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "予期しないエラーが発生しました。");
@@ -62,6 +69,26 @@ export default function AuthPage() {
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signOut();
   }, []);
+
+  // 刷新後（A5）：上の状態・handleSubmit・handleSignOut はそのまま使い、表示だけを AuthScreenView に任せる。
+  if (UI_FLAGS.onboarding) {
+    return (
+      <AuthScreenView
+        mode={mode}
+        onModeChange={setMode}
+        email={email}
+        onEmailChange={setEmail}
+        password={password}
+        onPasswordChange={setPassword}
+        user={user}
+        loading={loading}
+        error={error}
+        message={message}
+        onSubmit={(event) => void handleSubmit(event)}
+        onSignOut={() => void handleSignOut()}
+      />
+    );
+  }
 
   return (
     <main className="auth-page">

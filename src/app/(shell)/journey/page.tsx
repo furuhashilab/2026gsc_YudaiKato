@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { countConfirmedListeningEventsBySession } from "@/lib/listening-events";
 import { countLocationSamplesBySession } from "@/lib/location-samples";
+import { journeyEndedAtFromSessions } from "@/lib/journey-display";
 import { listJourneys } from "@/lib/journeys";
 import type { Journey } from "@/lib/journeys";
 import { listRecordingSessions } from "@/lib/recording-sessions";
@@ -9,7 +10,12 @@ import type { RecordingSession } from "@/lib/recording-sessions";
 import { requireJourneyReadyUser } from "@/lib/route-guards";
 import { createSupabaseServiceRoleClient } from "@/lib/supabase/server-client.ts";
 
-import { ResumeSessionButton } from "./resume-session-button.tsx";
+import { ResumeSessionButton } from "@/app/journey/resume-session-button.tsx";
+import { LibraryScreen } from "@/components/screens/LibraryScreen.tsx";
+import type { LibraryData } from "@/components/screens/LibraryScreen.tsx";
+import { errorForLog } from "@/lib/error-log";
+import { loadJourneyOverviews } from "@/lib/journey-overview";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 function formatDateTime(value: string) {
   // Server Componentで実行されるため、実行環境のタイムゾーンに依存させず明示的にJSTで表示する。
@@ -29,6 +35,8 @@ type CompletedRow = {
   kind: "completed";
   startedAt: string;
   journey: Journey;
+  /** セッションの終了時刻（サーバーの時刻）。journeys.ended_at は書き込まれないため使わない。 */
+  endedAt: string | null;
   locationSampleCount: number;
   trackCount: number;
 };
@@ -41,13 +49,30 @@ type IncompleteRow = {
 
 type Row = CompletedRow | IncompleteRow;
 
+/**
+ * /journey（Library）。UI_FLAGS.homeLibrary が true なら刷新後の一覧（A2）、false なら刷新前の表。
+ * どちらも読み取りだけで、ガード（requireJourneyReadyUser）は同じ。
+ */
 export default async function JourneyListPage() {
   const user = await requireJourneyReadyUser();
+  if (!UI_FLAGS.homeLibrary) return <LegacyJourneyList userId={user.id} />;
 
+  let data: LibraryData;
+  try {
+    data = { kind: "loaded", overviews: await loadJourneyOverviews(createSupabaseServiceRoleClient(), user.id) };
+  } catch (cause) {
+    console.error("Failed to load library", errorForLog(cause));
+    data = { kind: "error" };
+  }
+  return <LibraryScreen data={data} />;
+}
+
+/** 刷新前の Journey 一覧（表）。homeLibrary を false にしたときだけ使う。 */
+async function LegacyJourneyList({ userId }: { userId: string }) {
   const db = createSupabaseServiceRoleClient();
   const [journeys, recordingSessions] = await Promise.all([
-    listJourneys(db, user.id),
-    listRecordingSessions(db, user.id),
+    listJourneys(db, userId),
+    listRecordingSessions(db, userId),
   ]);
 
   // 記録を最後まで終えずタブを閉じた場合や、Journey作成APIの呼び出しだけ失敗した場合、
@@ -58,6 +83,7 @@ export default async function JourneyListPage() {
     (session) => !sessionIdsWithJourney.has(session.id),
   );
 
+  const endedAtOf = journeyEndedAtFromSessions(recordingSessions);
   const completedRows: CompletedRow[] = await Promise.all(
     journeys.map(async (journey) => {
       const [locationSampleCount, trackCount] = await Promise.all([
@@ -68,6 +94,7 @@ export default async function JourneyListPage() {
         kind: "completed",
         startedAt: journey.startedAt,
         journey,
+        endedAt: endedAtOf(journey),
         locationSampleCount,
         trackCount,
       };
@@ -109,7 +136,7 @@ export default async function JourneyListPage() {
                 row.kind === "completed" ? (
                   <tr key={row.journey.id}>
                     <td>{formatDateTime(row.journey.startedAt)}</td>
-                    <td>{formatDuration(row.journey.startedAt, row.journey.endedAt)}</td>
+                    <td>{formatDuration(row.journey.startedAt, row.endedAt)}</td>
                     <td>{row.locationSampleCount}件</td>
                     <td>{row.trackCount}曲</td>
                     <td>

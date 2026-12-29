@@ -1,10 +1,16 @@
 import { isExtendedDataCollectionEnabled } from "@/lib/research-consents";
 import { requireJourneyReadyUser } from "@/lib/route-guards";
+import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
 import { JourneyRecorder } from "./journey-recorder.tsx";
 
 export default async function JourneyRecordPage() {
   await requireJourneyReadyUser();
+
+  // 刷新後（A6）：画面全体を JourneyRecorder（RecordingScreenView）が描く。ガードと extendedCollection の渡し方は同じ。
+  if (UI_FLAGS.recordingScreen) {
+    return <JourneyRecorder extendedCollection={isExtendedDataCollectionEnabled()} />;
+  }
 
   return (
     <main className="journey-record">

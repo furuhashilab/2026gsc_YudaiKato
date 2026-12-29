@@ -1,0 +1,66 @@
+/* Welcome・Home・Settings の枠（A1）。トークンだけを参照し、globals.css の main の幅・余白を上書きする。 */
+.page {
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+}
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-6); }
+.logo { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+.title { margin: 0 0 var(--space-2); font-size: 24px; line-height: 1.3; }
+.lead { margin: 0 0 var(--space-6); color: var(--color-text-secondary); line-height: 1.7; }
+.iconLink {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; color: var(--color-text-primary); border-radius: var(--radius-sm);
+}
+.iconLink:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+@media (min-width: 768px) { .hideOnWide { display: none; } }
+
+/* Welcome（タブなしの全画面） */
+.welcome {
+  display: grid;
+  align-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color-scheme: var(--color-scheme);
+  color: var(--color-text-primary);
+  background: var(--color-background);
+  font-family: var(--font-sans);
+}
+.welcome .page { display: grid; gap: var(--space-4); }
+.welcomeTitle { margin: 0; font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; }
+
+/* Settings */
+.sections { display: grid; gap: var(--space-4); }
+.section {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+.sectionTitle { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: 16px; }
+.sectionBody { margin: 0; color: var(--color-text-secondary); line-height: 1.7; }
+.sectionBody + .sectionBody { margin-top: var(--space-2); }
+.sectionBody a, .rowLink { color: var(--color-text-primary); }
+.rowLink {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  min-height: 44px; margin-top: var(--space-2); text-decoration: none; font-weight: 600;
+}
+.rowLink:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
+.definition { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-4); margin: 0; }
+.definition dt { color: var(--color-text-secondary); }
+.definition dd { margin: 0; font-variant-numeric: tabular-nums; }
+.attributionList { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; color: var(--color-text-secondary); line-height: 1.6; }
+.attributionList a { color: var(--color-text-primary); }
+.weatherLogo { display: block; width: 128px; height: auto; margin-top: var(--space-1); }
+.secondaryButton {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: 44px; padding: 0 var(--space-4);
+  color: var(--color-text-primary); background: transparent;
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.secondaryButton:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
+.secondaryButton:disabled { opacity: 0.5; cursor: wait; }
+.inlineError { margin: var(--space-2) 0 0; color: var(--color-danger); }
