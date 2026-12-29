@@ -30,7 +30,7 @@ export function RouteThumbnail({ thumbnail, size = "small" }: Props) {
         <circle cx={thumbnail.point.x} cy={thumbnail.point.y} r={3} className={styles.routePoint} />
       ) : (
         <>
-          <path d={thumbnail.d} className={styles.routeLine} vectorEffect="non-scaling-stroke" />
+          <path d={thumbnail.d} className={styles.routeLine} vectorEffect="non-scaling-stroke" pathLength={1} />
           <circle cx={thumbnail.start.x} cy={thumbnail.start.y} r={2.5} className={styles.routeStart} />
           <circle cx={thumbnail.end.x} cy={thumbnail.end.y} r={2.5} className={styles.routePoint} />
         </>

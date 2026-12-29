@@ -115,3 +115,73 @@
 .pickers :global(.choice-note-count) { color: var(--color-text-secondary); }
 .pickers :global(.choice-note-count.is-over) { color: var(--color-danger); }
 @media (max-width: 420px) { .pickers :global(.choice-buttons) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/*
+ * Detail の中の刷新前の地図（JourneyMapView）。以前はライト固定（LegacyLight）で、ダークのとき中身だけ白く浮いていた。
+ * 刷新前の部品の DOM・文面・動作は変えず、globals.css の色を直接書いたクラスだけをトークンで描き直す。
+ * 地図のタイル（liberty）は収集後までライトのまま（仕様書 §3.3）。
+ */
+.legacyMap { display: grid; gap: var(--space-4); color: var(--color-text-primary); font-family: var(--font-sans); }
+.legacyMap :global(.summary) { margin: 0; color: var(--color-text-secondary); }
+.legacyMap :global(.error) { margin: 0; padding: var(--space-3); color: var(--color-text-primary); background: transparent; border: 1px solid var(--color-danger); border-radius: var(--radius-md); }
+.legacyMap :global(.notice) { margin: 0; padding: var(--space-3); color: var(--color-text-secondary); background: var(--color-surface-muted); border-radius: var(--radius-md); line-height: 1.6; }
+.legacyMap :global(.status-grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin: 0; }
+.legacyMap :global(.status-grid div) { display: grid; gap: 2px; padding: 0; background: transparent; border: 0; border-radius: 0; }
+.legacyMap :global(.status-grid strong) { color: var(--color-text-secondary); font-size: 13px; font-weight: 400; }
+.legacyMap :global(.status-grid span) { font-variant-numeric: tabular-nums; }
+.legacyMap :global(section) { margin: 0; }
+.legacyMap :global(section h2) { margin: 0 0 var(--space-3); font-size: 16px; }
+.legacyMap :global(.map-canvas) { height: 420px; border: 0; border-radius: var(--radius-lg); }
+.legacyMap :global(table) { color: var(--color-text-primary); background: transparent; font-size: 14px; }
+.legacyMap :global(th), .legacyMap :global(td) { padding: var(--space-2) var(--space-3); border: 0; border-bottom: 1px solid var(--color-border); }
+.legacyMap :global(th) { color: var(--color-text-secondary); background: transparent; font-weight: 600; }
+.legacyMap :global(.status-badge) { color: var(--color-text-primary); background: transparent; border: 1px solid var(--color-border); }
+@media (max-width: 520px) {
+  .legacyMap :global(.status-grid) { grid-template-columns: 1fr 1fr; }
+  .legacyMap :global(.map-canvas) { height: 360px; }
+}
+
+/* ==== 見た目の洗練（2026-12-30、案A「ライナーノーツ」）：囲みを外し、罫線と余白で区切る。数字は大きく軽く ==== */
+.header { border-bottom-color: transparent; }
+.page { gap: var(--space-6); padding: var(--space-6) var(--space-4) var(--space-8); }
+.title { font-size: 28px; line-height: 1.25; letter-spacing: -0.02em; font-feature-settings: "palt"; }
+.subtitle { font-variant-numeric: tabular-nums; }
+.section { padding: var(--space-6) 0 0; background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.sectionTitle { font-size: 15px; }
+.stats { gap: var(--space-4) var(--space-3); }
+.stats dt { font-size: 12px; }
+.stats dd { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.secondary { border-radius: var(--radius-pill); }
+.mapFrame { overflow: visible; border: 0; border-radius: 0; }
+.badge { border-color: var(--color-border); }
+.pickers :global(.choice-buttons button) { background: var(--color-surface-muted); border-color: transparent; border-radius: var(--radius-pill); }
+
+/* 表の横幅で画面がはみ出さないように（表は枠の中で横にスクロール） */
+.page > * { min-width: 0; }
+.mapFrame, .legacyMap { min-width: 0; }
+.legacyMap :global(.table-wrap) { overflow-x: auto; }
+.legacyMap { grid-template-columns: minmax(0, 1fr); }
+.legacyMap > * { min-width: 0; }
+
+/*
+ * 動き（2026-12-30）：画面の切り替え、保存できたときのチェックを描く、ボタンの縮み。
+ * チェック（lucide の CircleCheck：円と、チェックの線）は、円を描いてからチェックを引く。
+ */
+@keyframes pageEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes drawCircle { from { stroke-dashoffset: 64; } to { stroke-dashoffset: 0; } }
+@keyframes drawCheck { from { stroke-dashoffset: 14; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .page { animation: pageEnter 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .title > svg circle { stroke-dasharray: 64; animation: drawCircle 520ms cubic-bezier(0.33, 0, 0.2, 1) both; }
+  .title > svg path { stroke-dasharray: 14; animation: drawCheck 320ms cubic-bezier(0.33, 0, 0.2, 1) both; animation-delay: 420ms; }
+  .secondary { transition: transform 90ms ease-out; }
+  .secondary:active { transform: scale(0.97); }
+  .pickers :global(.choice-buttons button) { transition: transform 90ms ease-out; }
+  .pickers :global(.choice-buttons button:active) { transform: scale(0.97); }
+}
+.title > svg { vertical-align: -4px; color: var(--color-route); }
+/* 気分の選択肢：記録画面と同じく、枠で押せる場所だと分かるようにする */
+.pickers :global(.choice-buttons button) { border: 1px solid var(--color-control-border); min-height: 48px; }
+.pickers :global(.choice-buttons button.is-selected) { border-color: var(--color-primary-button); }
+.pickers :global(.choice-buttons .choice-clear) { border-color: transparent; background: transparent; }
+.pickers :global(.choice-note input) { border-color: var(--color-control-border); }

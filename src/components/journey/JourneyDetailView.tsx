@@ -15,7 +15,6 @@ import type { JourneyAnnotations } from "@/app/journey/annotations-client.ts";
 import { JourneyMapView } from "@/app/journey/[id]/map/journey-map-view.tsx";
 import { MoodPicker } from "@/app/journey/mood-picker.tsx";
 import type { MoodValue } from "@/app/journey/mood-picker.tsx";
-import { LegacyLight } from "@/components/shell/LegacyLight.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
 import { LoadingState } from "@/components/ui/LoadingState.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
@@ -171,7 +170,7 @@ export function JourneyDetailView({ journeyId }: { journeyId: string }) {
       </section>
 
       <div className={styles.mapFrame}>
-        <LegacyLight><JourneyMapView journeyId={journeyId} /></LegacyLight>
+        <div className={styles.legacyMap}><JourneyMapView journeyId={journeyId} /></div>
       </div>
 
       {annotations.extendedCollection && (

@@ -64,3 +64,24 @@
 .secondaryButton:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
 .secondaryButton:disabled { opacity: 0.5; cursor: wait; }
 .inlineError { margin: var(--space-2) 0 0; color: var(--color-danger); }
+
+/* ==== 見た目の洗練（2026-12-30、案A「ライナーノーツ」） ==== */
+.page { width: min(760px, 100%); padding: var(--space-8) var(--space-4); }
+.title { font-size: 34px; line-height: 1.15; letter-spacing: -0.03em; margin-bottom: var(--space-3); }
+.lead { font-size: 15px; }
+.welcomeTitle { font-size: 44px; line-height: 1.05; letter-spacing: -0.04em; font-weight: 700; }
+.section { padding: var(--space-6) 0 0; background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.secondaryButton { border-radius: var(--radius-pill); }
+@media (min-width: 768px) {
+  .page { padding: var(--space-8) var(--space-8); }
+  .title { font-size: 44px; }
+  .welcomeTitle { font-size: 72px; }
+}
+
+/* 動き（2026-12-30）：画面の切り替えは軽いフェードとわずかなスライド。ボタンは押したとき少し縮む */
+@keyframes pageEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .page { animation: pageEnter 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .secondaryButton { transition: transform 90ms ease-out; }
+  .secondaryButton:active { transform: scale(0.97); }
+}
