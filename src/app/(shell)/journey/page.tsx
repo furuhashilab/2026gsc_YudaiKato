@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { countConfirmedListeningEventsBySession } from "@/lib/listening-events";
 import { countLocationSamplesBySession } from "@/lib/location-samples";
+import { journeyEndedAtFromSessions } from "@/lib/journey-display";
 import { listJourneys } from "@/lib/journeys";
 import type { Journey } from "@/lib/journeys";
 import { listRecordingSessions } from "@/lib/recording-sessions";
@@ -34,6 +35,8 @@ type CompletedRow = {
   kind: "completed";
   startedAt: string;
   journey: Journey;
+  /** セッションの終了時刻（サーバーの時刻）。journeys.ended_at は書き込まれないため使わない。 */
+  endedAt: string | null;
   locationSampleCount: number;
   trackCount: number;
 };
@@ -80,6 +83,7 @@ async function LegacyJourneyList({ userId }: { userId: string }) {
     (session) => !sessionIdsWithJourney.has(session.id),
   );
 
+  const endedAtOf = journeyEndedAtFromSessions(recordingSessions);
   const completedRows: CompletedRow[] = await Promise.all(
     journeys.map(async (journey) => {
       const [locationSampleCount, trackCount] = await Promise.all([
@@ -90,6 +94,7 @@ async function LegacyJourneyList({ userId }: { userId: string }) {
         kind: "completed",
         startedAt: journey.startedAt,
         journey,
+        endedAt: endedAtOf(journey),
         locationSampleCount,
         trackCount,
       };
@@ -131,7 +136,7 @@ async function LegacyJourneyList({ userId }: { userId: string }) {
                 row.kind === "completed" ? (
                   <tr key={row.journey.id}>
                     <td>{formatDateTime(row.journey.startedAt)}</td>
-                    <td>{formatDuration(row.journey.startedAt, row.journey.endedAt)}</td>
+                    <td>{formatDuration(row.journey.startedAt, row.endedAt)}</td>
                     <td>{row.locationSampleCount}件</td>
                     <td>{row.trackCount}曲</td>
                     <td>

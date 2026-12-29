@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { firstTransportMode, journeyDisplayName } from "../journey-display/index.ts";
+import { firstTransportMode, journeyDisplayName, journeyEndedAtFromSessions } from "../journey-display/index.ts";
 import { listJourneys } from "../journeys/index.ts";
 import type { Journey } from "../journeys/index.ts";
 import { listRecordingSessions } from "../recording-sessions/index.ts";
@@ -135,6 +135,8 @@ export async function loadJourneyOverviews(
     trackCountBySession.set(row.session_id, (trackCountBySession.get(row.session_id) ?? 0) + 1);
   }
 
+  // 終了時刻は journeys.ended_at（書き込まれない）ではなく、セッションの終了時刻（サーバーの時刻）。
+  const endedAtOf = journeyEndedAtFromSessions(sessions);
   const overviews = journeys.map((journey): JourneyOverview => {
     const mode = firstTransportMode(segmentsBySession.get(journey.sessionId) ?? []);
     return {
@@ -143,7 +145,7 @@ export async function loadJourneyOverviews(
       sessionId: journey.sessionId,
       name: journeyDisplayName({ title: journey.title, startedAt: journey.startedAt, firstTransportMode: mode }),
       startedAt: journey.startedAt,
-      endedAt: journey.endedAt,
+      endedAt: endedAtOf(journey),
       firstTransportMode: mode,
       trackCount: trackCountBySession.get(journey.sessionId) ?? 0,
       joined: joinedJourneyIds.has(journey.id),
