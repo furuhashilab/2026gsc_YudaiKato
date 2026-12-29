@@ -28,6 +28,7 @@ import type {
  * v0.3（ListenBrainzの再生終了時刻を使う）であり、ここでの再計算は終了時刻を使わないv0.2の規則のため、
  * 書き込むjoin_runのバージョンはv0.2に固定する。現行アルゴリズムで再結合する場合は
  * 結果画面の「曲を再取得」または POST /api/journeys/[id]/join を使う。
+ * 全員の記録をまとめて「曲を再取得」と同じ処理（取り込み直し＋現行の結合）にかける場合は scripts/refetch-all-journeys.mts を使う。
  */
 
 /** このスクリプトが書き込むjoin_runのバージョン（現行のDEFAULT_JOIN_ALGORITHM_VERSIONとは独立）。 */
