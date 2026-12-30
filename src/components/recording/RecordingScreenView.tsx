@@ -186,8 +186,7 @@ export function RecordingScreenView(model: RecorderViewModel) {
         )}
         {idle && (
           <section className={styles.intro}>
-            <p>位置と天気は、記録中に自動で取得します。聴いた曲は、記録を終えたあとに ListenBrainz から取り込みます。</p>
-            <p>記録にはログインと位置情報の利用許可が必要です。記録を開始すると、位置情報の利用を確認する表示が出ます。</p>
+            <p>位置と天気は自動で記録し、曲は記録後に取り込みます。開始時に位置情報の許可が必要です。</p>
           </section>
         )}
         {/* 案B：記録中の注意は 1 か所にまとめる（画面が消えると位置が記録されないことは必ず出す）。

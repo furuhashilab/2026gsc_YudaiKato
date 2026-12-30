@@ -19,8 +19,8 @@ export type LibraryData = { kind: "loaded"; overviews: JourneyOverviews } | { ki
 export function LibraryScreen({ data }: { data: LibraryData }) {
   return (
     <main className={styles.page}>
-      <h1 className={styles.title}>Library</h1>
-      <p className={styles.lead}>これまでの Journey を新しい順に表示します。</p>
+      {/* 案B：Home と同じく、大きな見出しと説明文は外し、小さな見出しだけにする */}
+      <h1 className={styles.kicker}>Library</h1>
       {data.kind === "error" ? (
         <ErrorState title="Journey を読み込めませんでした" description="時間をおいて開き直してください。" />
       ) : (

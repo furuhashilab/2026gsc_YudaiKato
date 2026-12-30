@@ -220,3 +220,5 @@
 .track .pickers { margin-left: calc(2.2em + var(--space-3)); }
 /* 曲ごとの気分も 4 つを 1 行に（高さは保つ） */
 .track .pickers :global(.choice-buttons) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Saved の終了時の気分も、記録画面と同じく 4 つを 1 行に（高さは保つ） */
+.page .pickers :global(.choice-buttons) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
