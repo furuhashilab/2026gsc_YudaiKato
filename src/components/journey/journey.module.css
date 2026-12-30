@@ -189,3 +189,34 @@
 /* ==== 案B「スポーティー」：Saved は記録のまとめを大きな数字で ==== */
 .title { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
 .summaryBand { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 3px solid var(--color-text-primary); }
+.summaryBand { display: grid; gap: var(--space-4); }
+
+/* ==== 案B：Detail は上に数字の帯、次に地図、その下に曲の一覧を区間の表のように ==== */
+.title { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.summary { display: grid; gap: var(--space-2); }
+.summaryLine { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-1) 0 0; font-weight: 600; }
+.summaryLabel { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 曲の一覧：番号・時刻・曲名／アーティストを列にそろえる（区間の表） */
+.trackList { gap: 0; counter-reset: track; border-top: 3px solid var(--color-text-primary); }
+.track { counter-increment: track; padding: var(--space-3) 0; border-top: 0; border-bottom: 1px solid var(--color-border); }
+.trackHead {
+  display: grid;
+  grid-template-columns: 2.2em 4.2em minmax(0, 1fr);
+  grid-template-areas: "no time name" "no time artist";
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  align-items: baseline;
+}
+.trackHead::before {
+  content: counter(track, decimal-leading-zero);
+  grid-area: no;
+  font-family: var(--font-numeric); font-stretch: 72%; font-weight: 800; font-size: 22px; line-height: 1;
+  font-variant-numeric: tabular-nums; color: var(--color-text-secondary);
+}
+.trackTime { grid-area: time; font-family: var(--font-numeric); font-stretch: 85%; font-weight: 700; font-size: 15px; color: var(--color-text-primary); }
+.trackName { grid-area: name; font-weight: 700; }
+.trackArtist { grid-area: artist; font-size: 13px; color: var(--color-text-secondary); }
+.track .pickers { margin-left: calc(2.2em + var(--space-3)); }
+/* 曲ごとの気分も 4 つを 1 行に（高さは保つ） */
+.track .pickers :global(.choice-buttons) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

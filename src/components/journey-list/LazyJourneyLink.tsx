@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { MetricBand, type MetricItem } from "@/components/ui/Metric.tsx";
 import type { RouteSummary } from "@/lib/journey-overview/route-summary.ts";
 
-import { formatJourneyDistance } from "./format.ts";
 import { RouteThumbnail } from "./RouteThumbnail.tsx";
+import { distanceMetric } from "./metrics.ts";
 import styles from "./journey-list.module.css";
 
 /** ブラウザから同時に要求する経路の数の上限（見えている行が多いとき、DB に一度に負荷をかけないため）。 */
@@ -85,27 +86,30 @@ type Props = {
   title: string;
   /** サーバーで書式を整えた文字（日本時間）。ブラウザで書式を変えないよう、そのまま出す。 */
   dateTime: string;
-  duration: string | null;
-  /** 結合済みのときだけ「n曲」。未結合なら null（行の下にバッジを出す）。 */
-  trackCount: string | null;
+  /** 案B：時間・曲数の数字（サーバーで作る）。距離は経路を読み込んでから埋める。 */
+  durationMetric: MetricItem;
+  trackMetric: MetricItem;
 };
 
 /**
  * Library の 1 行のリンク部分（仕様書 §5.3）。名称・日時・時間・曲数はサーバーで描いた値をすぐに出し、
  * 経路の図と距離は行が見えてから読み込んで埋める。読み込み中・失敗時は枠だけを出し、距離は出さない。
  */
-export function LazyJourneyLink({ journeyId, href, title, dateTime, duration, trackCount }: Props) {
+export function LazyJourneyLink({ journeyId, href, title, dateTime, durationMetric, trackMetric }: Props) {
   const { ref, state } = useRouteWhenVisible(journeyId);
-  const distance = state.kind === "loaded" ? formatJourneyDistance(state.route) : null;
+  // 読み込み中・失敗時は距離を「—」にする（0 km と誤って見せない）。
+  const distance = distanceMetric(state.kind === "loaded" ? state.route : null);
   return (
     <Link ref={ref} href={href} className={styles.itemLink}>
-      <RouteThumbnail thumbnail={state.kind === "loaded" ? state.route.thumbnail : "pending"} />
-      <span className={styles.itemBody}>
-        <span className={styles.itemTitle}>{title}</span>
-        <span className={styles.itemMeta}>{dateTime}</span>
-        <span className={styles.itemMeta}>{[duration, distance, trackCount].filter(Boolean).join(" · ")}</span>
+      <span className={styles.cardHead}>
+        <RouteThumbnail thumbnail={state.kind === "loaded" ? state.route.thumbnail : "pending"} />
+        <span className={styles.itemBody}>
+          <span className={styles.itemTitle}>{title}</span>
+          <span className={styles.itemMeta}>{dateTime}</span>
+        </span>
+        <ChevronRight className={styles.chevron} size={20} aria-hidden="true" />
       </span>
-      <ChevronRight className={styles.chevron} size={20} aria-hidden="true" />
+      <MetricBand size="medium" items={[durationMetric, distance, trackMetric]} />
     </Link>
   );
 }

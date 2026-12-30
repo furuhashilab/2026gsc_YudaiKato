@@ -65,9 +65,9 @@ export function HomeScreen({ data }: { data?: HomeData }) {
             <Settings size={22} aria-hidden="true" />
           </Link>
         </header>
-        {data && <p className={listStyles.itemMeta}>{todayLabel()}</p>}
-        <h1 className={styles.title}>Home</h1>
-        {data && <p className={styles.lead}>日常の移動に、サウンドトラックを。</p>}
+        {/* 案B：大きな見出しと一文は外し、経路を主役に。見出しは読み上げ用に残す */}
+        <h1 className={data ? styles.srOnly : styles.title}>Home</h1>
+        {data && <p className={styles.heroMeta}>{todayLabel()}</p>}
 
         {!data && (
           <EmptyState

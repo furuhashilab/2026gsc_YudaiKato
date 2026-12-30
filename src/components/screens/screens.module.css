@@ -88,7 +88,7 @@
 
 /* ==== 案B「スポーティー」：Home は経路と数字が主役 ==== */
 .title { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
-.kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); }
+.kicker { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-secondary); }
 .hero { display: grid; gap: var(--space-6); }
 .heroLink { display: grid; gap: var(--space-4); color: var(--color-text-primary); text-decoration: none; }
 .heroLink:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
@@ -103,3 +103,10 @@
 .page:has(.hero) .title { margin-bottom: 0; }
 .page:has(.hero) .lead { margin: var(--space-2) 0 var(--space-2); font-size: 14px; }
 .page:has(.hero) [class*="sectionHeader"] { margin-top: var(--space-4); }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.page:has(.hero) .header { margin-bottom: var(--space-2); }
+.page:has(.hero) [class*="sectionHeader"] { margin-top: var(--space-2); }
+.hero { gap: var(--space-4); }
+/* 案B：見出しは太く詰める。Welcome の題字は数字と同じ細い幅の太字で */
+.welcomeTitle { font-weight: 800; letter-spacing: -0.035em; }
+.sectionTitle { font-size: 17px; font-weight: 800; }

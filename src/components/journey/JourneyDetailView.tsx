@@ -18,13 +18,15 @@ import type { MoodValue } from "@/app/journey/mood-picker.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
 import { LoadingState } from "@/components/ui/LoadingState.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
-import { firstTransportMode, formatDistanceKm, journeyDisplayName, journeyDistanceM } from "@/lib/journey-display";
+import { firstTransportMode, journeyDisplayName, journeyDistanceM } from "@/lib/journey-display";
 import { MOOD_LABELS } from "@/lib/mood-responses";
 import type { MoodTiming } from "@/lib/mood-responses";
 import { TRANSPORT_MODE_LABELS } from "@/lib/transport-segments";
 
 import { moodKey, WeatherSection } from "./annotations-shared.tsx";
 import type { SavedJourneyStatus } from "./SavedScreenView.tsx";
+import { distanceKmMetric, elapsedMetric } from "@/components/journey-list/metrics.ts";
+import { MetricBand } from "@/components/ui/Metric.tsx";
 import styles from "./journey.module.css";
 
 type JourneyResponse = { journey: { id: string; title: string | null; startedAt: string; endedAt: string | null } };
@@ -35,11 +37,6 @@ type Loaded = { journey: JourneyResponse["journey"]; status: SavedJourneyStatus;
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString("ja-JP", { month: "long", day: "numeric", weekday: "short", hour: "2-digit", minute: "2-digit" });
-}
-function formatDuration(milliseconds: number) {
-  const totalMinutes = Math.floor(milliseconds / 60_000);
-  const hours = Math.floor(totalMinutes / 60);
-  return hours > 0 ? `${hours}時間${totalMinutes % 60}分` : `${totalMinutes}分`;
 }
 
 /** 読み込みは GET だけ（保存後の処理・天気の再要求は行わない。§5.7、A3 の決定）。 */
@@ -157,15 +154,24 @@ export function JourneyDetailView({ journeyId }: { journeyId: string }) {
         </section>
       )}
 
-      <section className={styles.section} aria-label="概要">
-        <dl className={styles.stats}>
-          <div><dt>時間</dt><dd>{formatDuration(status.gpsCoverage.durationMs ?? 0)}</dd></div>
-          <div><dt>距離</dt><dd>{formatDistanceKm(distance)}</dd></div>
-          <div><dt>取得した曲</dt><dd>{status.hasJoinRun ? `${status.listeningEventCount}曲` : "未結合"}</dd></div>
-          <div><dt>移動手段</dt><dd>{annotations.transportSegments.length > 0
+      {/* 案B：上に数字の帯（時間・距離・曲数）。移動手段は帯の下に小さく */}
+      <section className={styles.summary} aria-label="概要">
+        <MetricBand
+          items={[
+            elapsedMetric(status.gpsCoverage.durationMs ?? 0),
+            distanceKmMetric(distance),
+            status.hasJoinRun
+              ? { value: String(status.listeningEventCount), unit: "tracks", name: "取得した曲" }
+              : { value: "—", unit: "tracks", name: "取得した曲", note: "未結合" },
+          ]}
+        />
+        <p className={styles.summaryLine}>
+          <span className={styles.summaryLabel} aria-hidden="true">Mode</span>
+          <span className={styles.srOnly}>移動手段</span>
+          {annotations.transportSegments.length > 0
             ? [...new Set(annotations.transportSegments.map((s) => TRANSPORT_MODE_LABELS[s.mode]))].join("・")
-            : "未回答"}</dd></div>
-        </dl>
+            : "未回答"}
+        </p>
         <p className={styles.muted}>距離は表示のための目安です（60秒以上位置が届かなかった区間は含みません）。</p>
       </section>
 

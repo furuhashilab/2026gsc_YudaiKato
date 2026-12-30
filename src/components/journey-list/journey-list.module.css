@@ -10,7 +10,7 @@
   border-radius: var(--radius-sm);
 }
 /* 大きいサムネイル（Home）。SVG は正方形の viewBox を枠の中央に置く（縦横比は保つ）。 */
-.thumbnailLarge { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.thumbnailLarge { width: 100%; height: auto; aspect-ratio: 1 / 1; }
 .thumbnailEmpty { display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
 .routeLine { fill: none; stroke: var(--color-route); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .routePoint { fill: var(--color-route); }
@@ -166,11 +166,23 @@
 }
 
 /* ==== 案B「スポーティー」：Home の経路は画面幅いっぱい。線は太く、強調の色で ==== */
-.thumbnailHero { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 0; background: var(--color-surface-muted); padding: 8%; box-sizing: border-box; }
+.thumbnailHero { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; border: 0; border-radius: 0; background: var(--color-surface-muted); padding: 8%; box-sizing: border-box; }
 .thumbnailHero .routeLine { stroke-width: 4; }
 .thumbnailHero .routeStart, .thumbnailHero .routePoint { stroke-width: 2.5; }
 .thumbnailHero circle { r: 2.2; }
 @media (prefers-reduced-motion: no-preference) {
   .thumbnailHero .routeLine { animation-duration: 1500ms; }
 }
-@media (min-width: 768px) { .thumbnailHero { aspect-ratio: 21 / 9; padding: 4%; } }
+@media (min-width: 768px) { .thumbnailHero { aspect-ratio: 2 / 1; padding: 4%; } }
+
+/* ==== 案B：Library は「経路の図＋名前」の上段と、数字の帯の下段を持つカード ==== */
+.list { display: grid; gap: var(--space-4); border-top: 0; }
+.item { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 0 var(--space-4); }
+.item + .item { border-top: 1px solid var(--color-border); }
+.itemLink { display: grid; gap: var(--space-3); padding: var(--space-4) 0 var(--space-3); align-items: stretch; }
+.cardHead { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.cardHead > .thumbnail { width: 88px; height: 88px; flex: 0 0 88px; }
+.itemTitle { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.itemLink dl { border-bottom: 0; }
+.itemActions { padding-bottom: var(--space-3); }
+.itemStatic { padding: var(--space-4) 0; }

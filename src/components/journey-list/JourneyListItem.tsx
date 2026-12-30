@@ -5,12 +5,11 @@ import type { JourneyOverview, UnfinishedSessionOverview } from "@/lib/journey-o
 
 import {
   formatJourneyDateTime,
-  formatJourneyDuration,
-  formatTrackCount,
   journeyDetailHref,
   journeySavedHref,
 } from "./format.ts";
 import { LazyJourneyLink } from "./LazyJourneyLink.tsx";
+import { durationMetric, trackMetric } from "./metrics.ts";
 import { RouteThumbnail } from "./RouteThumbnail.tsx";
 import styles from "./journey-list.module.css";
 
@@ -29,8 +28,9 @@ export function JourneyListItem({ journey }: { journey: JourneyOverview }) {
         href={journeyDetailHref(journey.id)}
         title={journey.name}
         dateTime={formatJourneyDateTime(journey.startedAt)}
-        duration={formatJourneyDuration(journey.startedAt, journey.endedAt)}
-        trackCount={journey.joined ? formatTrackCount(journey) : null}
+        durationMetric={durationMetric(journey.startedAt, journey.endedAt)}
+        // 未結合は行の下のバッジで伝えるので、数字の横の注記は出さない
+        trackMetric={{ ...trackMetric(journey), note: undefined }}
       />
       {!journey.joined && (
         <div className={styles.itemActions}>

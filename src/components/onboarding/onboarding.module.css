@@ -175,3 +175,7 @@ ul.note { padding-left: calc(var(--space-3) + 1.2em); }
 .tab { border-radius: var(--radius-pill); }
 /* 同意文：節を箱にせず、罫線で区切る（文面は変えない） */
 .consentText :global(section) { padding: var(--space-4) 0 0; background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+
+/* ==== 案B「スポーティー」：見出しは太く詰める。手順の番号は数字のフォントで ==== */
+.title { font-weight: 800; letter-spacing: -0.03em; }
+.stepTitle { font-weight: 800; }

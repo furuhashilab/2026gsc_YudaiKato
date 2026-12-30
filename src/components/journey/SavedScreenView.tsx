@@ -10,10 +10,12 @@ import { MoodPicker } from "@/app/journey/mood-picker.tsx";
 import type { MoodValue } from "@/app/journey/mood-picker.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
 import { LoadingState } from "@/components/ui/LoadingState.tsx";
-import { MetricBand, type MetricItem } from "@/components/ui/Metric.tsx";
+import { distanceMetric } from "@/components/journey-list/metrics.ts";
+import { MetricBand, MetricHero, type MetricItem } from "@/components/ui/Metric.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
 import { GPS_LONG_GAP_MS, GPS_MIN_SAMPLES_PER_MINUTE } from "@/lib/gps-coverage";
 import type { GpsCoverage } from "@/lib/gps-coverage";
+import type { RouteSummary } from "@/lib/journey-overview";
 import type { MoodTiming } from "@/lib/mood-responses";
 import { UI_FLAGS } from "@/lib/ui-flags.ts";
 
@@ -62,14 +64,33 @@ function formatDuration(milliseconds: number) {
   return hours > 0 ? `${hours}時間${minutes}分` : `${minutes}分${seconds}秒`;
 }
 
-/** 案B：記録時間を「18:51（分:秒）」または「1:05（時間:分）」で。値は formatDuration と同じ。 */
+/** 案B：経過時間を「18 MIN 51 SEC」、1 時間を超えたら「1 H 05 MIN」で（時刻と見分ける）。値は formatDuration と同じ。 */
 function savedDurationMetric(milliseconds: number): MetricItem {
   const totalMinutes = Math.floor(milliseconds / 60_000);
   const seconds = Math.floor((milliseconds % 60_000) / 1_000);
   const hours = Math.floor(totalMinutes / 60);
-  return hours > 0
-    ? { value: `${hours}:${String(totalMinutes % 60).padStart(2, "0")}`, unit: "h:mm", name: `記録時間 ${formatDuration(milliseconds)}` }
-    : { value: `${totalMinutes}:${String(seconds).padStart(2, "0")}`, unit: "min:sec", name: `記録時間 ${formatDuration(milliseconds)}` };
+  const parts = hours > 0
+    ? [{ n: String(hours), u: "h" }, { n: String(totalMinutes % 60).padStart(2, "0"), u: "min" }]
+    : [{ n: String(totalMinutes), u: "min" }, { n: String(seconds).padStart(2, "0"), u: "sec" }];
+  return { value: formatDuration(milliseconds), parts, unit: "time", name: `記録時間 ${formatDuration(milliseconds)}` };
+}
+
+/**
+ * 案B：距離を表示するため、Library と同じ読み取り専用の GET /api/journeys/[id]/route-summary を 1 回だけ読む。
+ * 保存後の処理（runPendingSteps）が終わって「保存しました」を出したあとにだけ読み、処理の流れには関わらない。
+ * 読めなかったときは距離を「—」にする。
+ */
+function useRouteSummary(journeyId: string): RouteSummary | null {
+  const [route, setRoute] = useState<RouteSummary | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`/api/journeys/${encodeURIComponent(journeyId)}/route-summary`, { signal: controller.signal, cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: RouteSummary | null) => { if (!controller.signal.aborted && data) setRoute(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [journeyId]);
+  return route;
 }
 
 function formatClockTime(iso: string) {
@@ -133,6 +154,7 @@ export function SavedScreenView(props: Props) {
 
 function SavedDone({ journeyId, status, refetchState, onRefetch, annotationsVersion }: Props & { status: SavedJourneyStatus }) {
   const sessionEnded = status.recordingSession.status === "completed";
+  const route = useRouteSummary(journeyId);
   const coverageDetails = gpsCoverageDetails(status.gpsCoverage);
 
   return (
@@ -147,15 +169,13 @@ function SavedDone({ journeyId, status, refetchState, onRefetch, annotationsVers
             {status.hasJoinRun ? `結合済み（取得した曲 ${status.listeningEventCount} 曲）` : "未結合"}
           </span>
         </p>
-        {/* 案B：記録のまとめを大きな数字で。記録時間を一番大きく、その下に 3 つ */}
+        {/* 案B：記録のまとめを大きな数字で。経過時間を一番大きく、その下に距離と曲数（Home と同じ数字） */}
         <div className={styles.summaryBand}>
+          <MetricHero item={savedDurationMetric(status.gpsCoverage.durationMs ?? 0)} />
           <MetricBand
-            lead
             items={[
-              savedDurationMetric(status.gpsCoverage.durationMs ?? 0),
-              { value: String(status.locationSampleCount), unit: "points", name: "位置（件）" },
+              distanceMetric(route),
               { value: String(status.listeningEventCount), unit: "tracks", name: "取得した曲" },
-              { value: String(status.joinResultCount), unit: "matched", name: "結合した曲" },
             ]}
           />
         </div>

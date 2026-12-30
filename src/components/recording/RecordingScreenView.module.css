@@ -212,3 +212,20 @@
 .statusLine { font-size: 15px; }
 .gps { font-size: 14px; }
 .title { font-weight: 800; letter-spacing: -0.01em; }
+/* 記録中の小さな数字の列：GPS ● 位置を記録中　POINTS 128 */
+.liveStats { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-6); margin-top: var(--space-2); }
+.liveStat { display: inline-flex; align-items: baseline; gap: var(--space-2); margin: 0; }
+.statLabel { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); }
+.statDot { width: 8px; height: 8px; border-radius: 50%; align-self: center; background: currentColor; }
+.statDot_ok { background: var(--color-text-primary); }
+.statDot_wait { background: var(--color-text-secondary); }
+.statDot_warn { background: var(--color-danger); }
+.statValue { font-size: 14px; font-weight: 600; }
+.statNumber { font-family: var(--font-numeric); font-stretch: 72%; font-weight: 800; font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.keepOpen { margin: 0; font-size: 13px; line-height: 1.6; color: var(--color-text-secondary); }
+/* 開始前の 00:00:00 は飾り。記録中より一回り小さくし、気分の選択肢が下の固定の欄に隠れないようにする */
+.statusIdle .elapsed { font-size: min(20vw, 132px); }
+.intro { font-size: 14px; line-height: 1.65; gap: var(--space-1); }
+/* 気分の 4 つは 1 行に並べる（高さ 52px は保つ） */
+.body .pickers :global(.choice-buttons) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
