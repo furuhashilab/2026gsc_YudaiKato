@@ -139,12 +139,29 @@ export function RecordingScreenView(model: RecorderViewModel) {
                 {recording ? "記録中" : phase === "finishing" ? "保存中" : "停止"}
               </span>
             </p>
+            <p className={styles.elapsedLabel} aria-hidden="true">Elapsed</p>
             <p className={styles.elapsed}>{formatDuration(model.elapsedMs)}</p>
             {recording && (
-              <p className={`${styles.gps} ${styles[`gps_${status.tone}`]}`}>
-                {status.label}
-                <span className={styles.sampleCount}>位置 {model.sampleCount}件</span>
-              </p>
+              // 案B：経過時間と同じ流儀の、小さな英字ラベルと数字。GPS の状態の判定（gpsStatus）は今のまま。
+              <div className={styles.liveStats}>
+                <p className={styles.liveStat}>
+                  <span className={styles.statLabel} aria-hidden="true">GPS</span>
+                  <span className={`${styles.statDot} ${styles[`statDot_${status.tone}`]}`} aria-hidden="true" />
+                  <span className={`${styles.statValue} ${styles[`gps_${status.tone}`]}`}>{status.label}</span>
+                </p>
+                <p className={styles.liveStat}>
+                  <span className={styles.statLabel} aria-hidden="true">Points</span>
+                  <span className={styles.srOnly}>位置</span>
+                  <span className={styles.statNumber}>{model.sampleCount}</span>
+                  <span className={styles.srOnly}>件</span>
+                </p>
+                {model.wakeLockStatus === "active" && (
+                  <p className={styles.liveStat}>
+                    <span className={styles.statLabel} aria-hidden="true">Screen</span>
+                    <span className={styles.statValue}>消灯防止中</span>
+                  </p>
+                )}
+              </div>
             )}
           </section>
         )}
@@ -160,24 +177,24 @@ export function RecordingScreenView(model: RecorderViewModel) {
         {phase === "finishing" && <p className={styles.note} role="status">記録を保存しています…</p>}
         {model.uploadWarning && <p className={styles.note}>{model.uploadWarning}</p>}
         {model.annotationWarning && <p className={styles.note}>{model.annotationWarning}</p>}
-        {recording && model.wakeLockStatus === "active" && <p className={styles.note}>画面の自動消灯を防止中</p>}
-        {recording && model.wakeLockStatus === "unavailable" && (
-          <p className={styles.note}>
-            この端末では画面の自動ロックを防止できません。画面が消えると位置が記録されない場合があるため、記録中はこの画面を開いたままにしてください。
-          </p>
-        )}
 
         {idle && (
+          <div className={`${styles.status} ${styles.statusIdle}`} aria-hidden="true">
+            <p className={styles.elapsedLabel}>Ready</p>
+            <p className={styles.elapsed}>00:00:00</p>
+          </div>
+        )}
+        {idle && (
           <section className={styles.intro}>
-            <p>位置と天気は、記録中に自動で取得します。聴いた曲は、記録を終えたあとに ListenBrainz から取り込みます。</p>
-            <p>記録にはログインと位置情報の利用許可が必要です。記録を開始すると、位置情報の利用を確認する表示が出ます。</p>
+            <p>位置と天気は自動で記録し、曲は記録後に取り込みます。開始時に位置情報の許可が必要です。</p>
           </section>
         )}
+        {/* 案B：記録中の注意は 1 か所にまとめる（画面が消えると位置が記録されないことは必ず出す）。
+            自動消灯を防げているときは、上の SCREEN の表示でも伝える。 */}
         {recording && (
-          <section className={styles.intro}>
-            <p>記録中はこの画面を開いたままにしてください。画面を閉じたり別のページへ移ったりすると、位置が記録されません。</p>
-            <p>聴いた曲は、記録を終えたあとに取り込みます。</p>
-          </section>
+          <p className={styles.keepOpen}>
+            画面が消えたり別の画面に移ったりすると、位置が記録されません。この画面を開いたままにしてください。
+          </p>
         )}
 
         {model.extendedCollection && (
@@ -196,7 +213,7 @@ export function RecordingScreenView(model: RecorderViewModel) {
         {model.extendedCollection && (
           <div className={styles.pickers}>
             <TransportPicker
-              legend={recording ? "いまの移動手段（乗り換えたら押してください）" : "移動手段"}
+              legend={recording ? "移動手段 ― 乗り換えたらタップ" : "移動手段"}
               value={model.transportMode}
               onSelect={model.onSelectTransport}
               disabled={!model.annotationsEditable}

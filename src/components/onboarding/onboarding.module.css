@@ -137,3 +137,45 @@
 .primaryLink:focus-visible { outline: 2px solid var(--color-text-primary); outline-offset: 2px; }
 /* カードの中に手順を置くとき、.steps の padding: 0 でカードの余白が消えないようにする */
 .card.steps { padding: var(--space-4); }
+
+/* ==== 見た目の洗練（2026-12-30、案A「ライナーノーツ」）：Welcome は大きな題字と、曲目表のような手順 ==== */
+.header { border-bottom-color: transparent; }
+.card { background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; padding: var(--space-4) 0 0; }
+.card.steps { padding: var(--space-4) 0 0; }
+.step::before { color: var(--color-text-primary); background: transparent; border: 1px solid var(--color-text-primary); width: 28px; height: 28px; font-size: 14px; font-weight: 500; }
+.step { grid-template-columns: 28px 1fr; gap: var(--space-4); }
+.steps { gap: var(--space-4); }
+.secondary, .primary, .primaryLink, .legacyForm :global(button) { border-radius: var(--radius-pill); }
+.input, .legacyForm :global(input) { background: var(--color-surface-muted); border-color: transparent; }
+.hero { gap: var(--space-6); padding-top: var(--space-8); }
+.illustration { max-height: 260px; }
+.illustrationRoute { stroke-width: 6px; }
+.screen:has(.hero) .page { gap: var(--space-8); }
+@media (min-width: 960px) {
+  .screen:has(.hero) .page { width: min(1120px, 100%); grid-template-columns: 1.3fr 1fr; column-gap: var(--space-8); align-items: end; padding: var(--space-8); }
+  .screen:has(.hero) .hero { grid-row: span 2; }
+  .screen:has(.hero) .actions { align-self: start; }
+}
+@media (min-width: 960px) { .screen:has(.hero) { justify-content: center; } }
+
+/* 動き（2026-12-30）：画面の切り替えと、ボタンを押したときの縮み */
+@keyframes pageEnter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .page { animation: pageEnter 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .secondary, .primary, .primaryLink, .legacyForm :global(button), .tab { transition: transform 90ms ease-out; }
+  .secondary:active, .primary:active, .primaryLink:active, .legacyForm :global(button:active), .tab:active { transform: scale(0.97); }
+}
+/* 入力欄は、背景との差 3:1 以上の枠で、入力できる場所だと分かるようにする */
+.input, .legacyForm :global(input) { border: 1px solid var(--color-control-border); }
+/* 注意書き：囲みをやめ、薄い塗りに。箇条書きの点が枠の外に出ないよう、左に余白をとる */
+.note { background: var(--color-surface-muted); border-color: transparent; }
+ul.note { padding-left: calc(var(--space-3) + 1.2em); }
+/* ログインと新規登録の切り替え：丸い区切り */
+.tabs { background: var(--color-surface-muted); border-color: transparent; border-radius: var(--radius-pill); }
+.tab { border-radius: var(--radius-pill); }
+/* 同意文：節を箱にせず、罫線で区切る（文面は変えない） */
+.consentText :global(section) { padding: var(--space-4) 0 0; background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+
+/* ==== 案B「スポーティー」：見出しは太く詰める。手順の番号は数字のフォントで ==== */
+.title { font-weight: 800; letter-spacing: -0.03em; }
+.stepTitle { font-weight: 800; }

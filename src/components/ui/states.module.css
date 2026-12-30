@@ -20,3 +20,21 @@
   .spinner { animation: spin 1s linear infinite; }
 }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ==== 見た目の洗練（2026-12-30、案A） ==== */
+.state { background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+
+/*
+ * 動き（2026-12-30）：読み込み中（取り込み・結合の待ち時間を含む）は、細い線の中を区間が流れて「進んでいる」ことを示す。
+ * 回転するアイコンは止め、線だけにする（同時に 2 つ動かさない）。動きを減らす設定のときは線も出さない。
+ */
+@keyframes progress { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.state[role="status"] .spinner { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .state[role="status"] { position: relative; overflow: hidden; }
+  .state[role="status"]::after {
+    content: ""; position: absolute; left: 0; top: 0; width: 40%; height: 2px;
+    background: var(--color-route); border-radius: 2px;
+    animation: progress 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}

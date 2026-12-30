@@ -2,19 +2,14 @@ import Link from "next/link";
 import { ChevronRight, Play, Settings } from "lucide-react";
 
 import { ResumeSessionButton } from "@/app/journey/resume-session-button.tsx";
-import {
-  formatJourneyDateTime,
-  formatJourneyDistance,
-  formatJourneyDuration,
-  formatTrackCount,
-  journeyDetailHref,
-  journeySavedHref,
-} from "@/components/journey-list/format.ts";
+import { formatJourneyDateTime, journeyDetailHref, journeySavedHref } from "@/components/journey-list/format.ts";
+import { journeyMetrics } from "@/components/journey-list/metrics.ts";
 import { RouteThumbnail } from "@/components/journey-list/RouteThumbnail.tsx";
 import listStyles from "@/components/journey-list/journey-list.module.css";
 import { AppShell } from "@/components/shell/AppShell.tsx";
 import { EmptyState } from "@/components/ui/EmptyState.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
+import { MetricBand } from "@/components/ui/Metric.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
 import type { JourneyOverview, RouteSummary } from "@/lib/journey-overview";
 
@@ -30,22 +25,17 @@ function todayLabel(): string {
 }
 
 function LatestJourney({ journey, route }: { journey: JourneyOverview; route: RouteSummary }) {
-  const duration = formatJourneyDuration(journey.startedAt, journey.endedAt);
-  const distance = formatJourneyDistance(route);
+  // 案B：経路の図を画面幅いっぱいに置き、その下に大きな数字を 3 つ。
   return (
-    <article className={listStyles.latest}>
-      <Link href={journeyDetailHref(journey.id)} className={listStyles.latestLink}>
-        <RouteThumbnail thumbnail={route.thumbnail} size="large" />
-        <div>
-          <h3 className={listStyles.latestTitle}>{journey.name}</h3>
-          <p className={listStyles.itemMeta}>{formatJourneyDateTime(journey.startedAt)}</p>
-          <dl className={listStyles.stats}>
-            {duration && <div><dt>時間</dt><dd>{duration}</dd></div>}
-            {distance && <div><dt>距離</dt><dd>{distance}</dd></div>}
-            <div><dt>取得した曲</dt><dd>{formatTrackCount(journey)}</dd></div>
-          </dl>
-        </div>
+    <article className={styles.hero}>
+      <Link href={journeyDetailHref(journey.id)} className={styles.heroLink}>
+        <span className={styles.heroRoute}><RouteThumbnail thumbnail={route.thumbnail} size="hero" /></span>
+        <span className={styles.heroHeading}>
+          <span className={styles.heroTitle}>{journey.name}</span>
+          <span className={styles.heroMeta}>{formatJourneyDateTime(journey.startedAt)}</span>
+        </span>
       </Link>
+      <MetricBand items={journeyMetrics(journey, route)} />
       {!journey.joined && (
         <div>
           <Link href={journeySavedHref(journey.id)} className={listStyles.textLink}>保存の処理を仕上げる</Link>
@@ -75,9 +65,9 @@ export function HomeScreen({ data }: { data?: HomeData }) {
             <Settings size={22} aria-hidden="true" />
           </Link>
         </header>
-        {data && <p className={listStyles.itemMeta}>{todayLabel()}</p>}
-        <h1 className={styles.title}>Home</h1>
-        {data && <p className={styles.lead}>日常の移動に、サウンドトラックを。</p>}
+        {/* 案B：大きな見出しと一文は外し、経路を主役に。見出しは読み上げ用に残す */}
+        <h1 className={data ? styles.srOnly : styles.title}>Home</h1>
+        {data && <p className={styles.heroMeta}>{todayLabel()}</p>}
 
         {!data && (
           <EmptyState
@@ -109,7 +99,7 @@ export function HomeScreen({ data }: { data?: HomeData }) {
           data.latest ? (
             <section aria-labelledby="latest-journey">
               <div className={listStyles.sectionHeader}>
-                <h2 id="latest-journey" className={listStyles.sectionTitle}>直近の Journey</h2>
+                <h2 id="latest-journey" className={styles.kicker}>直近の Journey</h2>
                 <Link href="/journey" className={listStyles.textLink}>
                   すべて見る<ChevronRight size={18} aria-hidden="true" />
                 </Link>

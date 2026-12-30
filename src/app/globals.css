@@ -10,15 +10,21 @@
  *   - エラー（ライト #B42318）：#FAFAFA 6.30、#FFFFFF 6.57。（ダーク #FF8A80）：#121212 8.21、#1E1E1E 7.30。
  */
 :root {
-  --color-background: #fafafa;
+  /* 案A「ライナーノーツ」：紙の白と墨の黒。囲みより罫線と余白で区切る */
+  --color-background: #ffffff;
   --color-surface: #ffffff;
-  --color-border: #e5e5e5;
-  --color-text-primary: #171717;
-  --color-text-secondary: #666666;
-  --color-primary-button: #171717;
+  --color-surface-muted: #f4f4f1;
+  --color-border: #e7e7e3;
+  --color-text-primary: #1c1c1a;
+  --color-text-secondary: #63635e;
+  /* 案B「スポーティー」：強調の色は 1 色（ウルトラマリン）。経路の図と主なボタンだけに使う。
+     白 7.41、#f4f4f1 6.73。記録中の赤（#b90000）とは色相で見分ける（記録中は文字でも示す） */
+  --color-accent: #2b38e8;
+  --color-primary-button: var(--color-accent);
   --color-primary-button-text: #ffffff;
-  /* 経路・現在地（青系。仕様書の例の値） */
-  --color-route: #4677d5;
+  --color-route: var(--color-accent);
+  /* 押せる部品（選択肢・入力欄）の枠。背景との差 3:1 以上（WCAG 1.4.11）：白 3.47、#f4f4f1 3.15 */
+  --color-control-border: #8a8a84;
   /* 記録中の表示だけに使うブランド色（§3.2）。ボタンなどには使わない */
   --color-recording: #b90000;
   /* エラー・破壊的操作 */
@@ -36,21 +42,29 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
+  --radius-pill: 999px;
 
   /* 英数字は Geist（next/font が --font-geist-sans を定義）。日本語は端末の標準フォント。 */
   --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
     "Noto Sans CJK JP", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  /* 数字（距離・時間・曲数）は Archivo を細い幅（wdth 72）・太さ 800 で。桁の幅はそろえる（tabular-nums）。
+     next/font が自サーバーから配信する */
+  --font-numeric: var(--font-archivo), var(--font-sans);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-background: #121212;
-    --color-surface: #1e1e1e;
-    --color-border: #303030;
-    --color-text-primary: #f5f5f5;
-    --color-text-secondary: #a3a3a3;
-    --color-primary-button: #f5f5f5;
-    --color-primary-button-text: #171717;
+    --color-background: #161615;
+    --color-surface: #161615;
+    --color-surface-muted: #21211f;
+    --color-border: #33332f;
+    --color-text-primary: #f2f2ee;
+    --color-text-secondary: #a6a6a0;
+    --color-accent: #8e98ff;
+    --color-primary-button: var(--color-accent);
+    --color-primary-button-text: #0e1033;
+    --color-route: var(--color-accent);
+    --color-control-border: #858580;
     --color-recording: #ff5c5c;
     --color-danger: #ff8a80;
     --color-scheme: dark;
@@ -58,13 +72,17 @@
 }
 
 :root[data-theme="dark"] {
-  --color-background: #121212;
-  --color-surface: #1e1e1e;
-  --color-border: #303030;
-  --color-text-primary: #f5f5f5;
-  --color-text-secondary: #a3a3a3;
-  --color-primary-button: #f5f5f5;
-  --color-primary-button-text: #171717;
+  --color-background: #161615;
+  --color-surface: #161615;
+  --color-surface-muted: #21211f;
+  --color-border: #33332f;
+  --color-text-primary: #f2f2ee;
+  --color-text-secondary: #a6a6a0;
+  --color-accent: #8e98ff;
+  --color-primary-button: var(--color-accent);
+  --color-primary-button-text: #0e1033;
+  --color-route: var(--color-accent);
+  --color-control-border: #858580;
   --color-recording: #ff5c5c;
   --color-danger: #ff8a80;
   --color-scheme: dark;
@@ -84,6 +102,9 @@
   --color-primary-button-text: #ffffff;
   --color-recording: #b90000;
   --color-danger: #b42318;
+  --color-surface-muted: #f4f4f1;
+  --color-control-border: #8a8a84;
+  --color-route: #3a63c9;
   --color-scheme: light;
   color-scheme: light;
   color: #172033;
@@ -269,3 +290,4 @@ th { background: #eef1f5; }
 .weather-attribution { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: #526071; font-size: 13px; }
 /* OpenWeatherのロゴ：ファイルは600×340（周りの透明な余白を含む）。幅だけ指定し、高さは縦横比のまま（height: auto）。 */
 .weather-attribution-logo { width: 128px; height: auto; flex: 0 0 auto; }
+

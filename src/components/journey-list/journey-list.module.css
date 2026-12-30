@@ -10,7 +10,7 @@
   border-radius: var(--radius-sm);
 }
 /* 大きいサムネイル（Home）。SVG は正方形の viewBox を枠の中央に置く（縦横比は保つ）。 */
-.thumbnailLarge { width: 100%; height: auto; aspect-ratio: 16 / 9; }
+.thumbnailLarge { width: 100%; height: auto; aspect-ratio: 1 / 1; }
 .thumbnailEmpty { display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-secondary); }
 .routeLine { fill: none; stroke: var(--color-route); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .routePoint { fill: var(--color-route); }
@@ -112,3 +112,77 @@
   .latestLink { grid-template-columns: minmax(200px, 280px) 1fr; align-items: start; }
   .thumbnailLarge { aspect-ratio: 1 / 1; }
 }
+
+/* ==== 見た目の洗練（2026-12-30、案A「ライナーノーツ」）：一覧は箱にせず、曲目表のように罫線で並べる ==== */
+.thumbnail { width: 72px; height: 72px; background: var(--color-surface-muted); border: 0; border-radius: 10px; }
+.thumbnailLarge { width: 100%; height: auto; border-radius: var(--radius-lg); }
+.routeLine { stroke-width: 2.25; }
+.monthTitle { margin-bottom: var(--space-1); font-size: 13px; font-weight: 500; letter-spacing: 0.02em; }
+.list { background: transparent; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.item { border-bottom: 1px solid var(--color-border); }
+.item + .item { border-top: 0; }
+.itemLink, .itemStatic { gap: var(--space-4); padding: var(--space-3) 0; }
+.itemLink:focus-visible { border-radius: var(--radius-sm); }
+.itemTitle { font-size: 16px; letter-spacing: -0.01em; font-feature-settings: "palt"; }
+.itemActions { padding: 0 0 var(--space-3) calc(72px + var(--space-4)); }
+.secondaryButton { border-radius: var(--radius-pill); }
+.badge { background: var(--color-surface-muted); border-color: transparent; }
+.latest { gap: var(--space-4); padding: 0; background: transparent; border: 0; border-radius: 0; }
+.latestLink { gap: var(--space-4); }
+.latestTitle { font-size: 24px; line-height: 1.3; letter-spacing: -0.02em; font-feature-settings: "palt"; }
+.stats { gap: var(--space-2) var(--space-6); margin-top: var(--space-4); }
+.stats dt { font-size: 12px; }
+.stats dd { font-size: 26px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.15; }
+.sectionHeader { margin: var(--space-8) 0 var(--space-4); }
+.sectionTitle { font-size: 15px; }
+.notice { border: 0; border-left: 3px solid var(--color-recording); border-radius: 0; background: transparent; padding: 0 0 0 var(--space-4); }
+@media (min-width: 768px) {
+  .latestLink { grid-template-columns: minmax(280px, 1.2fr) 1fr; gap: var(--space-8); align-items: end; }
+  .thumbnailLarge { aspect-ratio: 4 / 3; }
+}
+
+/*
+ * 動き（2026-12-30）：経路は始点から終点へ線を引くように描き、終点はそのあとに置く。一覧の行・直近の Journey は時間差で出す。
+ * pathLength="1" の経路に対して破線の位置だけを動かす。prefers-reduced-motion のときは出さない（最初から描き終えた状態）。
+ */
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .routeLine { stroke-dasharray: 1 1; animation: draw 900ms cubic-bezier(0.33, 0, 0.2, 1) both; }
+  .thumbnailLarge .routeLine { animation-duration: 1400ms; }
+  .routeStart { animation: fadeIn 200ms ease-out both; }
+  svg > .routePoint:last-child { animation: fadeIn 240ms ease-out both; animation-delay: 850ms; }
+  .thumbnailLarge > .routePoint:last-child { animation-delay: 1350ms; }
+  .item, .latest { animation: rise 360ms cubic-bezier(0.2, 0, 0, 1) both; }
+  .item:nth-child(2) { animation-delay: 50ms; }
+  .item:nth-child(3) { animation-delay: 100ms; }
+  .item:nth-child(4) { animation-delay: 150ms; }
+  .item:nth-child(5) { animation-delay: 200ms; }
+  .item:nth-child(6) { animation-delay: 250ms; }
+  .item:nth-child(n + 7) { animation-delay: 300ms; }
+  .secondaryButton { transition: transform 90ms ease-out; }
+  .secondaryButton:active { transform: scale(0.97); }
+}
+
+/* ==== 案B「スポーティー」：Home の経路は画面幅いっぱい。線は太く、強調の色で ==== */
+.thumbnailHero { display: block; width: 100%; height: auto; aspect-ratio: 5 / 4; border: 0; border-radius: 0; background: var(--color-surface-muted); padding: 8%; box-sizing: border-box; }
+.thumbnailHero .routeLine { stroke-width: 4; }
+.thumbnailHero .routeStart, .thumbnailHero .routePoint { stroke-width: 2.5; }
+.thumbnailHero circle { r: 2.2; }
+@media (prefers-reduced-motion: no-preference) {
+  .thumbnailHero .routeLine { animation-duration: 1500ms; }
+}
+@media (min-width: 768px) { .thumbnailHero { aspect-ratio: 2 / 1; padding: 4%; } }
+
+/* ==== 案B：Library は「経路の図＋名前」の上段と、数字の帯の下段を持つカード ==== */
+.list { display: grid; gap: var(--space-4); border-top: 0; }
+.item { border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 0 var(--space-4); }
+.item + .item { border-top: 1px solid var(--color-border); }
+.itemLink { display: grid; gap: var(--space-3); padding: var(--space-4) 0 var(--space-3); align-items: stretch; }
+.cardHead { display: flex; align-items: center; gap: var(--space-4); min-width: 0; }
+.cardHead > .thumbnail { width: 88px; height: 88px; flex: 0 0 88px; }
+.itemTitle { font-size: 17px; font-weight: 800; letter-spacing: -0.01em; }
+.itemLink dl { border-bottom: 0; }
+.itemActions { padding-bottom: var(--space-3); }
+.itemStatic { padding: var(--space-4) 0; }

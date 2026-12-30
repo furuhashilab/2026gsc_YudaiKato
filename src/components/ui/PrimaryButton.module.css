@@ -23,3 +23,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .button { transition: opacity 120ms ease; }
 }
+
+/* ==== 見た目の洗練（2026-12-30、案A）：丸いボタン ==== */
+.button { border-radius: var(--radius-pill); min-height: 52px; letter-spacing: 0.01em; }
+
+/* 動き（2026-12-30）：押したとき少し縮む（反応は遅らせない） */
+@media (prefers-reduced-motion: no-preference) {
+  .button { transition: opacity 120ms ease, transform 90ms ease-out; }
+  .button:active { transform: scale(0.97); }
+}
