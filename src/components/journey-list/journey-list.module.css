@@ -164,3 +164,13 @@
   .secondaryButton { transition: transform 90ms ease-out; }
   .secondaryButton:active { transform: scale(0.97); }
 }
+
+/* ==== 案B「スポーティー」：Home の経路は画面幅いっぱい。線は太く、強調の色で ==== */
+.thumbnailHero { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 0; background: var(--color-surface-muted); padding: 8%; box-sizing: border-box; }
+.thumbnailHero .routeLine { stroke-width: 4; }
+.thumbnailHero .routeStart, .thumbnailHero .routePoint { stroke-width: 2.5; }
+.thumbnailHero circle { r: 2.2; }
+@media (prefers-reduced-motion: no-preference) {
+  .thumbnailHero .routeLine { animation-duration: 1500ms; }
+}
+@media (min-width: 768px) { .thumbnailHero { aspect-ratio: 21 / 9; padding: 4%; } }

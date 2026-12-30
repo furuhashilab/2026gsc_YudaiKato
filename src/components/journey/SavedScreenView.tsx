@@ -10,6 +10,7 @@ import { MoodPicker } from "@/app/journey/mood-picker.tsx";
 import type { MoodValue } from "@/app/journey/mood-picker.tsx";
 import { ErrorState } from "@/components/ui/ErrorState.tsx";
 import { LoadingState } from "@/components/ui/LoadingState.tsx";
+import { MetricBand, type MetricItem } from "@/components/ui/Metric.tsx";
 import { PrimaryButton } from "@/components/ui/PrimaryButton.tsx";
 import { GPS_LONG_GAP_MS, GPS_MIN_SAMPLES_PER_MINUTE } from "@/lib/gps-coverage";
 import type { GpsCoverage } from "@/lib/gps-coverage";
@@ -59,6 +60,16 @@ function formatDuration(milliseconds: number) {
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
   return hours > 0 ? `${hours}時間${minutes}分` : `${minutes}分${seconds}秒`;
+}
+
+/** 案B：記録時間を「18:51（分:秒）」または「1:05（時間:分）」で。値は formatDuration と同じ。 */
+function savedDurationMetric(milliseconds: number): MetricItem {
+  const totalMinutes = Math.floor(milliseconds / 60_000);
+  const seconds = Math.floor((milliseconds % 60_000) / 1_000);
+  const hours = Math.floor(totalMinutes / 60);
+  return hours > 0
+    ? { value: `${hours}:${String(totalMinutes % 60).padStart(2, "0")}`, unit: "h:mm", name: `記録時間 ${formatDuration(milliseconds)}` }
+    : { value: `${totalMinutes}:${String(seconds).padStart(2, "0")}`, unit: "min:sec", name: `記録時間 ${formatDuration(milliseconds)}` };
 }
 
 function formatClockTime(iso: string) {
@@ -136,12 +147,18 @@ function SavedDone({ journeyId, status, refetchState, onRefetch, annotationsVers
             {status.hasJoinRun ? `結合済み（取得した曲 ${status.listeningEventCount} 曲）` : "未結合"}
           </span>
         </p>
-        <dl className={styles.stats}>
-          <div><dt>記録時間</dt><dd>{formatDuration(status.gpsCoverage.durationMs ?? 0)}</dd></div>
-          <div><dt>位置</dt><dd>{status.locationSampleCount}件</dd></div>
-          <div><dt>取得した曲</dt><dd>{status.listeningEventCount}曲</dd></div>
-          <div><dt>結合した曲</dt><dd>{status.joinResultCount}件</dd></div>
-        </dl>
+        {/* 案B：記録のまとめを大きな数字で。記録時間を一番大きく、その下に 3 つ */}
+        <div className={styles.summaryBand}>
+          <MetricBand
+            lead
+            items={[
+              savedDurationMetric(status.gpsCoverage.durationMs ?? 0),
+              { value: String(status.locationSampleCount), unit: "points", name: "位置（件）" },
+              { value: String(status.listeningEventCount), unit: "tracks", name: "取得した曲" },
+              { value: String(status.joinResultCount), unit: "matched", name: "結合した曲" },
+            ]}
+          />
+        </div>
         {coverageDetails.length > 0 && (
           <div className={styles.muted}>
             <strong>GPSが少なかった区間があります</strong>

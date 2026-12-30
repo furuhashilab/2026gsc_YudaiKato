@@ -7,7 +7,7 @@ import type { RouteThumbnail as RouteThumbnailData } from "@/lib/journey-overvie
 import styles from "./journey-list.module.css";
 
 /** pending：経路をまだ読み込んでいない（または読み込めなかった）。枠だけを出す（「位置なし」と誤って見せない）。 */
-type Props = { thumbnail: RouteThumbnailData | "pending"; size?: "small" | "large" };
+type Props = { thumbnail: RouteThumbnailData | "pending"; size?: "small" | "large" | "hero" };
 
 /**
  * 経路のサムネイル（仕様書 §5.3）。座標から作った SVG だけで描き、地図タイルや MapLibre は使わない。
@@ -15,12 +15,12 @@ type Props = { thumbnail: RouteThumbnailData | "pending"; size?: "small" | "larg
  * 装飾なので読み上げない（名称・日付などは隣の文字で伝える）。
  */
 export function RouteThumbnail({ thumbnail, size = "small" }: Props) {
-  const className = `${styles.thumbnail} ${size === "large" ? styles.thumbnailLarge : ""}`;
+  const className = `${styles.thumbnail} ${size === "large" ? styles.thumbnailLarge : ""} ${size === "hero" ? styles.thumbnailHero : ""}`;
   if (thumbnail === "pending") return <span className={className} aria-hidden="true" />;
   if (thumbnail.kind === "empty") {
     return (
       <span className={`${className} ${styles.thumbnailEmpty}`} aria-hidden="true">
-        <MapPinOff size={size === "large" ? 28 : 20} strokeWidth={1.5} />
+        <MapPinOff size={size === "small" ? 20 : 28} strokeWidth={1.5} />
       </span>
     );
   }

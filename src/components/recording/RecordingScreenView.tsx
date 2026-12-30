@@ -139,6 +139,7 @@ export function RecordingScreenView(model: RecorderViewModel) {
                 {recording ? "記録中" : phase === "finishing" ? "保存中" : "停止"}
               </span>
             </p>
+            <p className={styles.elapsedLabel} aria-hidden="true">Elapsed</p>
             <p className={styles.elapsed}>{formatDuration(model.elapsedMs)}</p>
             {recording && (
               <p className={`${styles.gps} ${styles[`gps_${status.tone}`]}`}>
@@ -167,6 +168,12 @@ export function RecordingScreenView(model: RecorderViewModel) {
           </p>
         )}
 
+        {idle && (
+          <div className={`${styles.status} ${styles.statusIdle}`} aria-hidden="true">
+            <p className={styles.elapsedLabel}>Ready</p>
+            <p className={styles.elapsed}>00:00:00</p>
+          </div>
+        )}
         {idle && (
           <section className={styles.intro}>
             <p>位置と天気は、記録中に自動で取得します。聴いた曲は、記録を終えたあとに ListenBrainz から取り込みます。</p>

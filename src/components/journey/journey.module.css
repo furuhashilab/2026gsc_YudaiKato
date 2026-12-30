@@ -185,3 +185,7 @@
 .pickers :global(.choice-buttons button.is-selected) { border-color: var(--color-primary-button); }
 .pickers :global(.choice-buttons .choice-clear) { border-color: transparent; background: transparent; }
 .pickers :global(.choice-note input) { border-color: var(--color-control-border); }
+
+/* ==== 案B「スポーティー」：Saved は記録のまとめを大きな数字で ==== */
+.title { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; }
+.summaryBand { margin-top: var(--space-6); padding-top: var(--space-4); border-top: 3px solid var(--color-text-primary); }

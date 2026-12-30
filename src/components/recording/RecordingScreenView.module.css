@@ -193,3 +193,22 @@
 @media (prefers-reduced-motion: no-preference) {
   .dotRecording { animation: breathe 2.4s ease-in-out infinite; }
 }
+
+/* ==== 案B「スポーティー」：経過時間を画面いっぱいに。ボタンの押しやすさ（52/56px・枠）は案A のまま ==== */
+.status { gap: var(--space-2); padding-top: var(--space-3); }
+.elapsedLabel { margin: var(--space-2) 0 0; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-text-secondary); }
+.elapsed {
+  font-family: var(--font-numeric);
+  font-stretch: 72%;
+  font-weight: 800;
+  /* 「00:00:00」の 8 文字が画面の幅いっぱいに収まる大きさ */
+  font-size: min(28.5vw, 200px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.statusIdle .elapsed { color: var(--color-text-secondary); }
+.statusLine { font-size: 15px; }
+.gps { font-size: 14px; }
+.title { font-weight: 800; letter-spacing: -0.01em; }
