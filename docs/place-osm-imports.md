@@ -19,6 +19,9 @@
   - データの日時（`osmosis_replication_timestamp`）：2027-01-01T21:22:00Z
   - md5：`7a79bef2efb7b201738a807f61b5d5ec`。Geofabrik の `.md5` と一致
   - sha256：`2e1d528915f233e63a87d4c722d9ea6ea37aba26493f782d01cee25a7f0cc1e2`
+  - 保管場所：作者の Google Drive。取り込み直すときは、ダウンロードしたあと記録の sha256 と照らし合わせる。
+    - 2027-01-02 に Drive 上の大きさ（2,605,045,704 バイト）が Mac の中のファイルと一致したことを確かめ、Mac の中の元のファイルを消した。
+    - Mac には、`.md5`・`japan.poly`・絞り込んだファイルが残っている。
 - 日本の範囲：`japan.poly`
   - URL：https://download.geofabrik.de/asia/japan.poly
   - sha256：`15756ecc52aa6aad3d96071f6909700ed155ddd6b04c6fe94ad0ffa3abcf3146`
