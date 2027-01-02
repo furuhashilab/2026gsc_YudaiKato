@@ -20,6 +20,13 @@ export type SegmentPlaceSummary = {
   share: number | null;
   /** カテゴリごとの割合（結果のあるサンプルの重みの合計に対して）。 */
   shares: Partial<Record<SamplePlaceCategory, number>>;
+  /**
+   * カテゴリごとの重みの合計（ミリ秒）。記録や区間をまたいで時間を足し合わせるときに使う。
+   * 重みがすべて 0 でサンプルの数で数えたときは空（weightedByCount が true）。
+   */
+  weightsMs: Partial<Record<SamplePlaceCategory, number>>;
+  /** 重みがすべて 0 のため、サンプルの数で多数決をしたか。 */
+  weightedByCount: boolean;
   /** 区間に入った、検証を通った位置サンプルの数。 */
   sampleCount: number;
   /** そのうち分類の結果がなかったサンプルの数。 */
@@ -40,7 +47,15 @@ export function aggregateSegmentPlace<T extends MapLocationSample>(
 ): SegmentPlaceSummary {
   const inSegment = selectSamplesInSegment(input.samples, input.startedAtMs, input.endedAtMs);
   if (inSegment.length === 0) {
-    return { category: "no_location", share: null, shares: {}, sampleCount: 0, unclassifiedSampleCount: 0 };
+    return {
+      category: "no_location",
+      share: null,
+      shares: {},
+      weightsMs: {},
+      weightedByCount: false,
+      sampleCount: 0,
+      unclassifiedSampleCount: 0,
+    };
   }
 
   const times = inSegment.map((sample) => effectiveSampleTimeMs(sample));
@@ -66,6 +81,8 @@ export function aggregateSegmentPlace<T extends MapLocationSample>(
       category: null,
       share: null,
       shares: {},
+      weightsMs: {},
+      weightedByCount: false,
       sampleCount: inSegment.length,
       unclassifiedSampleCount: unclassified,
     };
@@ -79,11 +96,13 @@ export function aggregateSegmentPlace<T extends MapLocationSample>(
   }
 
   const shares: Partial<Record<SamplePlaceCategory, number>> = {};
+  const weightsMs: Partial<Record<SamplePlaceCategory, number>> = {};
   let best: SamplePlaceCategory | null = null;
   for (const category of SAMPLE_PLACE_CATEGORY_ORDER) {
     const weight = weights.get(category);
     if (weight === undefined) continue;
     shares[category] = weight / total;
+    if (!useCount) weightsMs[category] = weight;
     if (best === null || weight > (weights.get(best) ?? 0)) best = category;
   }
 
@@ -91,6 +110,8 @@ export function aggregateSegmentPlace<T extends MapLocationSample>(
     category: best,
     share: best === null ? null : (shares[best] ?? null),
     shares,
+    weightsMs,
+    weightedByCount: useCount,
     sampleCount: inSegment.length,
     unclassifiedSampleCount: unclassified,
   };

@@ -65,6 +65,8 @@ test("majority is weighted by time to the next sample, last sample weighted to t
   assert.equal(result.category, "residential");
   assert.equal(result.share, 25 / 40);
   assert.deepEqual(result.shares, { station: 15 / 40, residential: 25 / 40 });
+  assert.deepEqual(result.weightsMs, { station: 15 * SEC, residential: 25 * SEC });
+  assert.equal(result.weightedByCount, false);
   assert.equal(result.sampleCount, 3);
   assert.equal(result.unclassifiedSampleCount, 0);
 });
@@ -186,6 +188,7 @@ test("samples at the same time only are counted by number", () => {
   });
   // Weights: a→b 0, b→c 0, c→end 1 ms → station has all the weight.
   assert.equal(sameTime.category, "station");
+  assert.deepEqual(sameTime.weightsMs, { park: 0, station: 1 });
 });
 
 // ---- categories ----
