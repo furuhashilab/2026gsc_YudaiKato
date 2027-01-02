@@ -1,0 +1,27 @@
+# osmium tags-filter expressions for place classification place-v1
+# (docs/analysis-place-genre-plan.md §1.1). Used with: osmium tags-filter -e osm-filter.txt
+# station
+nwr/railway=station,platform
+nwr/public_transport=station
+# railway (lines; subway excluded by not listing it)
+w/railway=rail,light_rail,monorail
+# park
+wr/leisure=park,garden,playground
+wr/landuse=grass,forest,recreation_ground
+wr/natural=wood,scrub
+# water
+wr/natural=water
+wr/waterway=riverbank
+wr/landuse=reservoir
+# education (areas only)
+wr/amenity=school,university,college
+# commercial
+wr/landuse=commercial,retail
+wr/shop=mall
+wr/amenity=marketplace
+# industrial
+wr/landuse=industrial
+# residential
+wr/landuse=residential
+# major_road
+w/highway=motorway,trunk,primary
