@@ -40,7 +40,8 @@
 | 開発用 DB の記録 | 完了した記録 96 件。位置サンプルは 1 件あたり平均 841 件（中央値 90、最大 3,600）、平均 20 分、1 秒あたり 0.62 件。`location_samples` は 38 MB（1 行あたり約 480 B、索引を含む） |
 | Geofabrik の抽出 | 関東 `kanto-270101.osm.pbf` 510 MB、全国 `japan-270101.osm.pbf` 約 2.4 GB。どちらもデータの日付は 2027-01-01T21:22:00Z（`osmosis_replication_timestamp`）。`.md5` と、抽出の範囲の形（`japan.poly`）が公開されている。ライセンスは ODbL 1.0 |
 | 関東を絞り込んだ結果（実測） | §1.1 のタグだけにすると 57 MB。形は約 37 万件（way 36.9 万、relation 0.9 万）、点は 614 万 |
-| Mac | Apple M2、メモリ 8 GB、ディスクの空き約 45 GB（使用率 90%）。FileVault は有効。PostgreSQL 17 は Homebrew で導入済み、PostGIS と osm2pgsql は未導入 |
+| 全国を絞り込んだ結果（実測、1/2 夜） | 2,605,045,704 バイト → 335,795,417 バイト（約 13%）。md5 は Geofabrik の値と一致。詳細は `docs/place-osm-imports.md` |
+| Mac | Apple M2、メモリ 8 GB、ディスクの空き約 45 GB（使用率 90%）。FileVault は有効。PostgreSQL 17 は Homebrew で導入済み、PostGIS と osm2pgsql は未導入（1/2 に PostgreSQL 18・PostGIS 3.7・osm2pgsql 2.3・osmium 1.19 を足した。§1.3） |
 
 ListenBrainz の MBID の対応付け（mbid_mapping）は、再生より遅れて付くことがあるとみられる。
 
@@ -78,6 +79,8 @@ ListenBrainz の MBID の対応付け（mbid_mapping）は、再生より遅れ�
   - OSM データの範囲とちょうど一致するので、「データがない場所（範囲外）」と「データはあるが当たるものがない場所（その他）」を正しく分けられる。
   - この形はローカルの DB の表 `data_extent` に入れる。
 - 日本の OSM は `landuse` の付け方にむらがあるため、`other` が多くなる見込み。パイロットの経路で割合を測り、論文に限界として書く。
+  - 1/2 の取り込みで確かめたこと：`landuse=residential` は、横浜・札幌の郊外でも、名前の付いた団地などにしか付いていないことが多い。東京周辺のランダムな点では、約 73% が `other` だった（海の上や道路の上も含む）。
+- 表にない細かい決まり（トンネルの中の線路・道路を除く、`public_transport=station` は鉄道の駅だけ、海は `other`）は、`scripts/places/README.md` に書いた。
 
 ### 1.2 全体の流れ
 
@@ -92,8 +95,9 @@ Geofabrik japan-270101.osm.pbf ──(手元でダウンロード)──▶ ロ�
 
 ### 1.3 ローカルの DB（本人の Mac）
 
-- 使うもの：PostgreSQL 17（導入済み）、`postgis`・`osm2pgsql` を Homebrew で足す。DB の名前は `mwm_places`。
-- 接続：`localhost` だけで待ち受ける（Homebrew の既定）。外から接続できないことを確かめる。
+- 使うもの：PostgreSQL 18、`postgis`・`osm2pgsql`・`osmium-tool`（すべて Homebrew）。DB の名前は `mwm_places`。
+  - 1/3 の変更：Homebrew の PostGIS（3.7）は PostgreSQL 18 以降にしか対応していないため、導入済みの 17 ではなく `postgresql@18` を足した。17 には触れず、18 はポート **5433** で動かす。
+- 接続：`listen_addresses = 'localhost'`・`port = 5433`（`postgresql.conf` に明記）。外から接続できないことを確かめる。
 - DB に置くもの：
 
 | 表 | 内容 |
@@ -420,7 +424,7 @@ Geofabrik japan-270101.osm.pbf ──(手元でダウンロード)──▶ ロ�
   - 電源が切れていたときは実行されず、次の晩に回る。毎晩の実行は、まだ分類していないものを全部拾うので、1 晩ぬけても漏れは残らない。
   - 出力の先：`~/Library/Logs/mwm-automation/`。
 - 実行するのは、包み込みのスクリプト `scripts/automation/nightly.sh` で、`node` と `pnpm` のパスを明示する。
-- ローカルの PostgreSQL は、`brew services start postgresql@17` で常に起動しておく。
+- ローカルの PostgreSQL は、`brew services start postgresql@18` で常に起動しておく。
 - 登録：`launchctl bootstrap gui/$(id -u) <plist>`。止めるとき：`launchctl bootout gui/$(id -u) <plist>`。
 - 自動実行を本番で動かし始めた日時と、止めた日時は、`docs/production-changes-log.md` に記録する。
   - 毎晩の実行は `automation_runs` に残るので、changes-log には書かない。
@@ -447,7 +451,7 @@ Geofabrik japan-270101.osm.pbf ──(手元でダウンロード)──▶ ロ�
   - `fdesetup status` が `FileVault is On.` を返すこと（2027-01-02 に確認済み）。
   - 自動実行のスクリプトも、実行のたびに確かめる。無効なら、何も読まずに止めて通知する。
 - Time Machine：
-  - PostgreSQL のデータのフォルダ（`/opt/homebrew/var/postgresql@17`）を、`tmutil addexclusion` でバックアップから外す。
+  - PostgreSQL のデータのフォルダ（`/opt/homebrew/var/postgresql@18`。1/2 に除外済み）を、`tmutil addexclusion` でバックアップから外す。
   - バックアップの先が暗号化されていない場合に、WAL が残らないようにするため。
 - PostgreSQL のログ：
   - `log_statement = 'none'` にする。
@@ -460,7 +464,7 @@ Geofabrik japan-270101.osm.pbf ──(手元でダウンロード)──▶ ロ�
      - あとで、ロールを消す migration を足す。
      - 本番の変更なので、本人が確認してから行う。
   3. キーチェーンから消す：`security delete-generic-password -s mwm-automation-prod`（dev も同じ）。
-  4. ローカルの DB を消す：`dropdb mwm_places`。PostgreSQL を使わないなら、`brew services stop postgresql@17` のあと、データのフォルダも消す。
+  4. ローカルの DB を消す：`dropdb mwm_places`。PostgreSQL を使わないなら、`brew services stop postgresql@18` のあと、データのフォルダも消す。
   5. OSM のファイル（`~/Sotsuron/osm-data/`）、ログ（`~/Library/Logs/mwm-automation/`）、`~/.config/mwm-automation/` を消す。
   6. ローカルのスナップショットを確かめる：`tmutil listlocalsnapshots /` で残っていれば、`tmutil deletelocalsnapshots` で消す。
   7. 消した日を記録する。
@@ -470,18 +474,18 @@ Geofabrik japan-270101.osm.pbf ──(手元でダウンロード)──▶ ロ�
 
 | 項目 | 見積もり | 根拠 |
 |---|---|---|
-| 全国のデータ | 元のファイル 2.4 GB、絞り込んだあと 300〜450 MB（推定） | 関東の実測（510 MB → 57 MB、11%）から推定。地方は森林などの大きな面が多いので、割合はやや高めに見た。1/3 に実測の値に置き換える |
-| ローカルへの取り込みの時間 | 合計 1〜1.5 時間（ダウンロード は回線しだい（1/2 には、関東の 510 MB が約 4 分だったが、全国は遅く数時間かかった）、絞り込み 数分、osm2pgsql 20〜40 分、加工と索引 20〜30 分） | M2・メモリ 8 GB。osm2pgsql は slim モードでメモリの上限を 2 GB にする。1/3 に実測して書き足す |
-| Mac の空き容量 | 作業中の最大で約 10 GB、取り込んだあとで 2〜4 GB を使う。今の空きは約 45 GB で、足りる | 内訳：元のファイル 2.4 GB、絞り込んだファイル、osm2pgsql の作業用の表 3〜5 GB（取り込みのあとで消す）、最後の表と索引 1〜2 GB。ディスクの使用率が 90% と高いので、取り込みのあとで元のファイルを消してもよい（md5 と sha256 は記録に残る） |
+| 全国のデータ | 元のファイル 2.6 GB（2,605,045,704 バイト）、絞り込んだあと **336 MB（実測、13%）** | 見込みは 300〜450 MB（関東の 11% から推定）だった |
+| ローカルへの取り込みの時間 | **実測 約 6 分半**（確認 13 秒、絞り込み 30 秒、osm2pgsql 137 秒、面の加工 176 秒、有効化と `VACUUM ANALYZE` 約 40 秒）。ダウンロードは別で、全国は約 3 時間 40 分かかった | 見込みは 1〜1.5 時間だった。M2・メモリ 8 GB、osm2pgsql は slim モード・キャッシュ 1.5 GB・4 プロセス。`import.sh` で毎回同じ手順をやり直せる |
+| Mac の空き容量 | 取り込んだあとの DB は **1.2 GB**（分類用の面 161 万件と索引）。作業中の最大は、生の表（0.9 GB）と面の表が同時にある間で約 2.5 GB。OSM のファイルは 2.7 GB（元 2.4 GiB＋絞り込み 0.3 GB）。1/2 夜の空きは 28 GB | 計画を書いたときの空きは 45 GB。ダウンロードと道具の導入で減った。ディスクの使用率が 94% と高いので、元のファイルは消してもよい（md5 と sha256 は記録に残り、同じ URL から取り直せる） |
 | Supabase の結果の表（5 人×2 週間） | 10〜40 MB（多めに見て 60 MB）。無料プランの 500 MB に対して余裕がある | 位置サンプル：開発用の平均は 1 記録 841 件（0.62 件/秒、20 分）。1 人 1 日 1〜2 記録・20〜40 分なら、合計 5 万〜20 万件。1 行は、索引を含めて約 200 B（UUID 2 つ、カテゴリ、配列、版の文字列 2 つ）。`location_samples`（1 行約 480 B）の半分以下 |
-| 1 回の自動実行の時間 | 毎晩 2〜5 分。初回（パイロットを含む全件）は 10〜20 分 | 毎晩の増える分：位置サンプル 0.5 万〜1.5 万件。読み取り 数秒、分類 数秒（GiST の索引。1 秒に 1 万件以上の見込み）、書き込み 1,000 件ずつで 10〜20 秒。ジャンルは 100 回以下のリクエストで、1 回 1.1 秒なので 2 分以下 |
+| 1 回の自動実行の時間 | 毎晩 2〜5 分。初回（パイロットを含む全件）は 10〜20 分 | 毎晩の増える分：位置サンプル 0.5 万〜1.5 万件。読み取り 数秒、分類は **実測で 1 秒に約 2.4 万件**（5 万件 2.1 秒）なので 1 秒以下、書き込み 1,000 件ずつで 10〜20 秒。ジャンルは 100 回以下のリクエストで、1 回 1.1 秒なので 2 分以下 |
 
 ## 7. 作業の分担と日程
 
 | 日 | 作業 | 完了の目安 |
 |---|---|---|
 | 1/2 | 計画の承認と改訂（v2）。関東のファイルのダウンロードと、絞り込んだ大きさの測定（済み）。全国のファイルのダウンロード（回線が遅く、1/3 まで続く） | 関東の実測の値が §0 に入る（済み） |
-| 1/3 | **ローカルの分類**：全国のファイルの md5 の確認と、絞り込んだ大きさの測定。PostGIS・osm2pgsql の導入、全国の取り込み、`data_extent`、分類の関数、既知の地点のテスト、速さの測定。`aggregate.ts` と `coarse-map.ts` と単体テスト | ローカルで、決めた地点を期待どおりに分類できる。§6 の取り込みの時間に実測の値が入る |
+| 1/3（1/2 夜に前倒しで済み） | **ローカルの分類**：全国のファイルの md5 の確認と、絞り込んだ大きさの測定。PostGIS・osm2pgsql の導入、全国の取り込み、`data_extent`、分類の関数、既知の地点のテスト、速さの測定。`aggregate.ts` と `coarse-map.ts` と単体テスト | ローカルで、決めた地点を期待どおりに分類できる。§6 の取り込みの時間に実測の値が入る |
 | 1/4 | **Supabase 側と手動の実行**：migration（結果の表・済み印・`automation_runs`・専用のロール・読み取りの関数・ジャンルの表）を開発用に入れ、SQL テスト。`nightly.mts` の場所の分類（確認モード・`--execute`・接続先の確認・キーチェーン）。MBID の拾い直しとジャンルの取得。開発用で「不明」の割合を測る | 開発用で、手動の実行で結果が書け、2 回目の実行で何も増えない。§2.5 に実測の値が入る |
 | 1/5 | **表示**：`segment-context` の API、Detail の場所のラベル・「準備中」・帰属表示。e2e で、記録の流れと DB が変わらないことを確かめる | 開発用の Preview の Detail に場所が出る |
 | 1/6 | **本人の確認のあとで**、本番に migration を入れる。本人がロールのパスワードを設定してキーチェーンに入れ、本番で手動の実行（確認モード → `--execute`）をする。main へのマージ、changes-log への記録、本番の Detail の確認 | 収集開始の前に、本番の結果の表が埋まる |
